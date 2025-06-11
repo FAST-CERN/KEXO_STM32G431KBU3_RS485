@@ -1,0 +1,15 @@
+../HardWare/BMI088/BMI088_APP.c:38:6:data_move	1
+../HardWare/BMI088/BMI088_APP.c:43:7:IMU_BMI088_LOOP	1
+../HardWare/BMI088/BMI088_APP.c:75:7:imu_bmi088_Init	8
+../HardWare/BMI088/BMI088_APP.c:121:6:imu_reset	3
+../HardWare/BMI088/BMI088_APP.c:143:7:calculateAccel	3
+../HardWare/BMI088/BMI088_APP.c:160:6:set_acc_range	3
+../HardWare/BMI088/BMI088_APP.c:175:6:get_acc_range	3
+../HardWare/BMI088/BMI088_APP.c:194:6:set_acc_bwp_odr	3
+../HardWare/BMI088/BMI088_APP.c:209:6:get_acc_bwp_odr	3
+../HardWare/BMI088/BMI088_APP.c:229:6:get_accelerometer	3
+../HardWare/BMI088/BMI088_APP.c:286:6:set_gyro_range	3
+../HardWare/BMI088/BMI088_APP.c:301:6:get_gyro_range	3
+../HardWare/BMI088/BMI088_APP.c:320:6:set_gyro_bwp	3
+../HardWare/BMI088/BMI088_APP.c:335:6:get_gyro_bwp	3
+../HardWare/BMI088/BMI088_APP.c:354:6:get_gyro	3

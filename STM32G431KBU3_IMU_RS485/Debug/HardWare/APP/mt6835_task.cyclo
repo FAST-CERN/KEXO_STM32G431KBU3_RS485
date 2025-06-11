@@ -1,0 +1,2 @@
+../HardWare/APP/mt6835_task.c:14:6:app_mt6835_task_init	3
+../HardWare/APP/mt6835_task.c:45:6:app_mt6835_task_loop	2

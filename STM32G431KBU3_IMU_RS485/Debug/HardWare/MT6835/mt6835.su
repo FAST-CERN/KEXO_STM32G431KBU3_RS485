@@ -1,0 +1,14 @@
+../HardWare/MT6835/mt6835.c:68:6:WriteMT6835	40	static
+../HardWare/MT6835/mt6835.c:94:6:Write2EEProm	40	static
+../HardWare/MT6835/mt6835.c:144:6:WriteZeroPoint	40	static
+../HardWare/MT6835/mt6835.c:183:9:ReadMT6835	32	static
+../HardWare/MT6835/mt6835.c:213:10:ReadAngle_Burst_8bits	48	static
+../HardWare/MT6835/mt6835.c:267:9:Crc	24	static
+../HardWare/MT6835/mt6835.c:292:9:Crc_Table	24	static
+../HardWare/MT6835/mt6835.c:315:10:ReadAngleInformation_Burst	48	static
+../HardWare/MT6835/mt6835.c:351:10:ReadAngleInformation	24	static
+../HardWare/MT6835/mt6835.c:389:6:PrintAllConfig	32	static
+../HardWare/MT6835/mt6835.c:404:7:MT6835_Init	16	static
+../HardWare/MT6835/mt6835.c:418:7:MT6835_Read_Angle	16	static
+../HardWare/MT6835/mt6835.c:424:6:CSN_Low	16	static
+../HardWare/MT6835/mt6835.c:434:6:CSN_High	16	static

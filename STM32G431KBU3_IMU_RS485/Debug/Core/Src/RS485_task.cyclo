@@ -1,0 +1,11 @@
+../Core/Src/RS485_task.c:37:6:RS485_Init	1
+../Core/Src/RS485_task.c:56:6:RS485_EnableRxMode	1
+../Core/Src/RS485_task.c:64:6:RS485_EnableTxMode	1
+../Core/Src/RS485_task.c:75:6:IsFrameHeaderFound	4
+../Core/Src/RS485_task.c:94:6:IsFrameTailFound	4
+../Core/Src/RS485_task.c:112:6:RS485_Send	3
+../Core/Src/RS485_task.c:142:9:CalculateChecksum	4
+../Core/Src/RS485_task.c:160:6:VerifyChecksum	3
+../Core/Src/RS485_task.c:174:6:ProcessCommand	30
+../Core/Src/RS485_task.c:624:6:HAL_UART_RxCpltCallback	17
+../Core/Src/RS485_task.c:728:6:RS485_CheckStatus	4

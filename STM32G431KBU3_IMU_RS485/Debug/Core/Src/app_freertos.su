@@ -1,0 +1,5 @@
+../Core/Src/app_freertos.c:101:6:MX_FREERTOS_Init	8	static
+../Core/Src/app_freertos.c:152:6:StartDefaultTask	16	static
+../Core/Src/app_freertos.c:187:6:StartIMUTask	16	static
+../Core/Src/app_freertos.c:207:6:StartMT6835Task	16	static
+../Core/Src/app_freertos.c:226:6:StartRS485Task	16	static

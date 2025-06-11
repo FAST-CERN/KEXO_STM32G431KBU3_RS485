@@ -1,0 +1,799 @@
+/* 包含所需头文件 */
+#include "main.h"
+#include "usart.h"
+#include "gpio.h"
+#include "cmsis_os.h"
+#include <string.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+/* 外部变量声明 */
+extern UART_HandleTypeDef huart3; // RS485通信使用的UART3
+
+/* 定义RS485通信相关宏 */
+#define RS485_RX_BUFFER_SIZE     512
+#define RS485_TX_BUFFER_SIZE     256
+
+/* 定义命令码 */
+#define CMD_QUERY_STATUS         0x01    // 查询设备状态
+#define CMD_GET_ANGLE            0x02    // 获取角度传感器数据
+#define CMD_GET_IMU1_QUAT        0x03    // 获取IMU1四元数
+#define CMD_GET_IMU1_ACCEL       0x04    // 获取IMU1加速度
+#define CMD_GET_IMU1_GYRO        0x05    // 获取IMU1角速度
+#define CMD_GET_IMU2_QUAT        0x06    // 获取IMU2四元数
+#define CMD_GET_IMU2_ACCEL       0x07    // 获取IMU2加速度
+#define CMD_GET_IMU2_GYRO        0x08    // 获取IMU2角速度
+#define CMD_GET_IMU1_ALL         0x09    // 获取IMU1全部数据
+#define CMD_GET_IMU2_ALL         0x0A    // 获取IMU2全部数据
+#define CMD_GET_ALL_DATA         0x0B    // 获取所有传感器数据
+
+/* 定义通信协议帧格式 - 3字节帧头和帧尾 */
+#define FRAME_HEADER_SIZE        3       // 帧头大小
+#define FRAME_TAIL_SIZE          3       // 帧尾大小
+#define SLAVE_ADDRESS            0x01    // 从机地址
+
+/* 三字节帧头和帧尾 */
+const uint8_t FRAME_HEADER[FRAME_HEADER_SIZE] = {0xA5, 0x5A, 0xA5}; // 帧头: A5 5A A5
+const uint8_t FRAME_TAIL[FRAME_TAIL_SIZE] = {0x5A, 0xA5, 0x5A};     // 帧尾: 5A A5 5A
+
+/* 数据缓冲区 */
+uint8_t RS485_RxBuffer[RS485_RX_BUFFER_SIZE];
+uint8_t RS485_TxBuffer[RS485_TX_BUFFER_SIZE];
+uint16_t RS485_RxCount = 0;
+volatile uint8_t frameReceived = 0;
+
+/* 传感器数据结构体，与从机一致 */
+typedef struct {
+    float w;
+    float x;
+    float y;
+    float z;
+} Quaternion_t;
+
+typedef struct {
+    float x;
+    float y;
+    float z;
+} Acc_t;
+
+typedef struct {
+    float x;
+    float y;
+    float z;
+} Gryo_t;
+
+typedef struct {
+    float x;
+    float y;
+    float z;
+} Meg_t;
+
+typedef struct {
+    Acc_t acc;
+    Gryo_t gyro;
+    Meg_t mag;
+    Quaternion_t quat;
+    bool dataReady;
+} IMU_Data_t;
+
+typedef struct {
+    float angle;            // Current position in counts
+} EncoderData;
+
+/* 设备状态结构体 */
+typedef struct {
+    bool imu_up_init;
+    bool imu_down_init;
+    bool mt6835_cs1_init;
+    char error_message[256];
+} DeviceStatus;
+
+/* 主机接收到的数据 */
+DeviceStatus device_status;
+EncoderData encoder_data;
+IMU_Data_t imu1_data;
+IMU_Data_t imu2_data;
+
+/* 函数声明 */
+void RS485_Master_Init(void);
+void RS485_EnableRxMode(void);
+void RS485_EnableTxMode(void);
+void RS485_Send(uint8_t *data, uint16_t size);
+bool RS485_SendCommand(uint8_t cmd);
+bool RS485_WaitForResponse(uint32_t timeout);
+void ProcessResponse(void);
+uint8_t CalculateChecksum(uint8_t *data, uint16_t length);
+bool VerifyChecksum(uint8_t *buffer, uint16_t length);
+bool IsFrameHeaderFound(uint8_t *buffer, uint16_t startPos);
+bool IsFrameTailFound(uint8_t *buffer, uint16_t startPos);
+
+/**
+ * @brief 初始化RS485主机通信
+ */
+void RS485_Master_Init(void) {
+    // 初始化为接收模式
+    RS485_EnableRxMode();
+    
+    // 使能UART接收中断
+    HAL_UART_Receive_IT(&huart3, &RS485_RxBuffer[0], 1);
+}
+
+/**
+ * @brief 切换到RS485接收模式
+ */
+void RS485_EnableRxMode(void) {
+    // 当CUBEMX中配置了硬件流控制(RS485)时，STM32会自动控制DE/RE引脚
+}
+
+/**
+ * @brief 切换到RS485发送模式
+ */
+void RS485_EnableTxMode(void) {
+    // 当CUBEMX中配置了硬件流控制(RS485)时，STM32会自动控制DE/RE引脚
+}
+
+/**
+ * @brief 检查是否找到帧头
+ * @param buffer 数据缓冲区
+ * @param startPos 起始位置
+ * @return 是否找到帧头
+ */
+bool IsFrameHeaderFound(uint8_t *buffer, uint16_t startPos) {
+    if (startPos + FRAME_HEADER_SIZE > RS485_RX_BUFFER_SIZE) {
+        return false;
+    }
+    
+    for (int i = 0; i < FRAME_HEADER_SIZE; i++) {
+        if (buffer[startPos + i] != FRAME_HEADER[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * @brief 检查是否找到帧尾
+ * @param buffer 数据缓冲区
+ * @param startPos 起始位置
+ * @return 是否找到帧尾
+ */
+bool IsFrameTailFound(uint8_t *buffer, uint16_t startPos) {
+    if (startPos + FRAME_TAIL_SIZE > RS485_RX_BUFFER_SIZE) {
+        return false;
+    }
+    
+    for (int i = 0; i < FRAME_TAIL_SIZE; i++) {
+        if (buffer[startPos + i] != FRAME_TAIL[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
+ * @brief 通过RS485发送数据
+ * @param data 要发送的数据
+ * @param size 数据大小
+ */
+void RS485_Send(uint8_t *data, uint16_t size) {
+    // 切换到发送模式
+    RS485_EnableTxMode();
+    
+    // 发送数据
+    HAL_UART_Transmit(&huart3, data, size, 100);
+    
+    // 切换回接收模式
+    RS485_EnableRxMode();
+    
+    // 重新启动接收中断
+    HAL_UART_Receive_IT(&huart3, &RS485_RxBuffer[RS485_RxCount], 1);
+}
+
+/**
+ * @brief 计算校验和
+ * @param data 数据缓冲区
+ * @param length 数据长度
+ * @return 校验和
+ */
+uint8_t CalculateChecksum(uint8_t *data, uint16_t length) {
+    uint8_t sum = 0;
+    for (uint16_t i = 0; i < length; i++) {
+        sum += data[i];
+    }
+    return sum;
+}
+
+/**
+ * @brief 验证接收到的数据的校验和
+ * @param buffer 数据缓冲区
+ * @param length 数据长度（包括校验和字节）
+ * @return 校验和是否正确
+ */
+bool VerifyChecksum(uint8_t *buffer, uint16_t length) {
+    if (length < 2) return false;
+    
+    uint8_t receivedChecksum = buffer[length - FRAME_TAIL_SIZE - 1];
+    uint8_t calculatedChecksum = CalculateChecksum(buffer, length - FRAME_TAIL_SIZE - 1);
+    
+    return (receivedChecksum == calculatedChecksum);
+}
+
+/**
+ * @brief 发送命令到从机
+ * @param cmd 命令码
+ * @return 发送是否成功
+ */
+bool RS485_SendCommand(uint8_t cmd) {
+    uint16_t txIndex = 0;
+    
+    // 添加帧头
+    for (int i = 0; i < FRAME_HEADER_SIZE; i++) {
+        RS485_TxBuffer[txIndex++] = FRAME_HEADER[i];
+    }
+    
+    // 添加从机地址
+    RS485_TxBuffer[txIndex++] = SLAVE_ADDRESS;
+    
+    // 添加命令码
+    RS485_TxBuffer[txIndex++] = cmd;
+    
+    // 计算校验和
+    RS485_TxBuffer[txIndex] = CalculateChecksum(RS485_TxBuffer, txIndex);
+    txIndex++;
+    
+    // 添加帧尾
+    for (int i = 0; i < FRAME_TAIL_SIZE; i++) {
+        RS485_TxBuffer[txIndex++] = FRAME_TAIL[i];
+    }
+    
+    // 发送命令
+    RS485_Send(RS485_TxBuffer, txIndex);
+    
+    // 清空接收计数器，准备接收响应
+    RS485_RxCount = 0;
+    frameReceived = 0;
+    
+    return true;
+}
+
+/**
+ * @brief 等待从机响应
+ * @param timeout 超时时间（毫秒）
+ * @return 是否接收到响应
+ */
+bool RS485_WaitForResponse(uint32_t timeout) {
+    uint32_t startTime = HAL_GetTick();
+    
+    while ((HAL_GetTick() - startTime) < timeout) {
+        if (frameReceived) {
+            return true;
+        }
+        osDelay(1);
+    }
+    
+    return false;
+}
+
+/**
+ * @brief 处理接收到的响应
+ */
+void ProcessResponse(void) {
+    // 查找帧头
+    uint16_t headerPos = 0;
+    bool headerFound = false;
+    
+    for (uint16_t i = 0; i <= RS485_RxCount - FRAME_HEADER_SIZE; i++) {
+        if (IsFrameHeaderFound(RS485_RxBuffer, i)) {
+            headerPos = i;
+            headerFound = true;
+            break;
+        }
+    }
+    
+    if (!headerFound) {
+        RS485_RxCount = 0;
+        return;
+    }
+    
+    // 查找帧尾
+    uint16_t tailPos = 0;
+    bool tailFound = false;
+    
+    for (uint16_t i = headerPos + FRAME_HEADER_SIZE; i <= RS485_RxCount - FRAME_TAIL_SIZE; i++) {
+        if (IsFrameTailFound(RS485_RxBuffer, i)) {
+            tailPos = i;
+            tailFound = true;
+            break;
+        }
+    }
+    
+    if (!tailFound) {
+        // 没有完整帧
+        // 保留帧头后的数据
+        if (headerPos > 0) {
+            memmove(RS485_RxBuffer, &RS485_RxBuffer[headerPos], RS485_RxCount - headerPos);
+            RS485_RxCount -= headerPos;
+        }
+        return;
+    }
+    
+    // 现在我们有了完整的帧：帧头+地址+命令+数据+校验和+帧尾
+    uint16_t frameLength = tailPos + FRAME_TAIL_SIZE - headerPos;
+    
+    // 检查最小帧长度
+    if (frameLength < FRAME_HEADER_SIZE + 1 + 1 + 1 + FRAME_TAIL_SIZE) { // 帧头+地址+命令+校验和+帧尾
+        // 帧太短，无效
+        RS485_RxCount = 0;
+        return;
+    }
+    
+    // 验证从机地址
+    if (RS485_RxBuffer[headerPos + FRAME_HEADER_SIZE] != SLAVE_ADDRESS) {
+        // 不是发给本从机的
+        RS485_RxCount = 0;
+        return;
+    }
+    
+    // 验证校验和
+    if (!VerifyChecksum(&RS485_RxBuffer[headerPos], frameLength)) {
+        // 校验和错误
+        RS485_RxCount = 0;
+        return;
+    }
+    
+    // 获取命令码
+    uint8_t cmd = RS485_RxBuffer[headerPos + FRAME_HEADER_SIZE + 1]; // 命令码在地址后面
+    uint16_t rxIndex = headerPos + FRAME_HEADER_SIZE + 2; // 数据开始索引
+    
+    // 处理不同命令的响应
+    switch (cmd) {
+        case CMD_QUERY_STATUS: {
+            // 解析设备状态
+            device_status.imu_up_init = RS485_RxBuffer[rxIndex++];
+            device_status.imu_down_init = RS485_RxBuffer[rxIndex++];
+            device_status.mt6835_cs1_init = RS485_RxBuffer[rxIndex++];
+            
+            // 解析错误信息
+            uint8_t errLen = RS485_RxBuffer[rxIndex++];
+            if (errLen > 0) {
+                memcpy(device_status.error_message, &RS485_RxBuffer[rxIndex], errLen);
+                device_status.error_message[errLen] = '\0'; // 添加字符串结束符
+            } else {
+                device_status.error_message[0] = '\0'; // 无错误信息
+            }
+            
+            // 打印设备状态
+            printf("Device Status:\r\n");
+            printf("IMU1 initialized: %s\r\n", device_status.imu_up_init ? "Yes" : "No");
+            printf("IMU2 initialized: %s\r\n", device_status.imu_down_init ? "Yes" : "No");
+            printf("Angle sensor initialized: %s\r\n", device_status.mt6835_cs1_init ? "Yes" : "No");
+            if (errLen > 0) {
+                printf("Error message: %s\r\n", device_status.error_message);
+            }
+            break;
+        }
+        
+        case CMD_GET_ANGLE: {
+            // 解析角度传感器数据
+            memcpy(&encoder_data.angle, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印角度数据
+            printf("Angle: %.2f degrees\r\n", encoder_data.angle);
+            break;
+        }
+        
+        case CMD_GET_IMU1_QUAT: {
+            // 解析IMU1四元数
+            memcpy(&imu1_data.quat.w, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印四元数数据
+            printf("IMU1 Quaternion:\r\n");
+            printf("w: %.4f, x: %.4f, y: %.4f, z: %.4f\r\n", 
+                   imu1_data.quat.w, imu1_data.quat.x, imu1_data.quat.y, imu1_data.quat.z);
+            break;
+        }
+        
+        case CMD_GET_IMU1_ACCEL: {
+            // 解析IMU1加速度
+            memcpy(&imu1_data.acc.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.acc.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.acc.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印加速度数据
+            printf("IMU1 Acceleration:\r\n");
+            printf("x: %.4f, y: %.4f, z: %.4f\r\n", 
+                   imu1_data.acc.x, imu1_data.acc.y, imu1_data.acc.z);
+            break;
+        }
+        
+        case CMD_GET_IMU1_GYRO: {
+            // 解析IMU1角速度
+            memcpy(&imu1_data.gyro.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.gyro.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.gyro.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印角速度数据
+            printf("IMU1 Gyroscope:\r\n");
+            printf("x: %.4f, y: %.4f, z: %.4f\r\n", 
+                   imu1_data.gyro.x, imu1_data.gyro.y, imu1_data.gyro.z);
+            break;
+        }
+        
+        case CMD_GET_IMU2_QUAT: {
+            // 解析IMU2四元数
+            memcpy(&imu2_data.quat.w, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印四元数数据
+            printf("IMU2 Quaternion:\r\n");
+            printf("w: %.4f, x: %.4f, y: %.4f, z: %.4f\r\n", 
+                   imu2_data.quat.w, imu2_data.quat.x, imu2_data.quat.y, imu2_data.quat.z);
+            break;
+        }
+        
+        case CMD_GET_IMU2_ACCEL: {
+            // 解析IMU2加速度
+            memcpy(&imu2_data.acc.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.acc.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.acc.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印加速度数据
+            printf("IMU2 Acceleration:\r\n");
+            printf("x: %.4f, y: %.4f, z: %.4f\r\n", 
+                   imu2_data.acc.x, imu2_data.acc.y, imu2_data.acc.z);
+            break;
+        }
+        
+        case CMD_GET_IMU2_GYRO: {
+            // 解析IMU2角速度
+            memcpy(&imu2_data.gyro.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.gyro.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.gyro.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印角速度数据
+            printf("IMU2 Gyroscope:\r\n");
+            printf("x: %.4f, y: %.4f, z: %.4f\r\n", 
+                   imu2_data.gyro.x, imu2_data.gyro.y, imu2_data.gyro.z);
+            break;
+        }
+        
+        case CMD_GET_IMU1_ALL: {
+            // 解析IMU1全部数据
+            // 四元数
+            memcpy(&imu1_data.quat.w, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 加速度
+            memcpy(&imu1_data.acc.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.acc.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.acc.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 角速度
+            memcpy(&imu1_data.gyro.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.gyro.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.gyro.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印IMU1所有数据
+            printf("IMU1 All Data:\r\n");
+            printf("Quaternion: w=%.4f, x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu1_data.quat.w, imu1_data.quat.x, imu1_data.quat.y, imu1_data.quat.z);
+            printf("Acceleration: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu1_data.acc.x, imu1_data.acc.y, imu1_data.acc.z);
+            printf("Gyroscope: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu1_data.gyro.x, imu1_data.gyro.y, imu1_data.gyro.z);
+            break;
+        }
+        
+        case CMD_GET_IMU2_ALL: {
+            // 解析IMU2全部数据
+            // 四元数
+            memcpy(&imu2_data.quat.w, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 加速度
+            memcpy(&imu2_data.acc.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.acc.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.acc.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 角速度
+            memcpy(&imu2_data.gyro.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.gyro.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.gyro.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印IMU2所有数据
+            printf("IMU2 All Data:\r\n");
+            printf("Quaternion: w=%.4f, x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu2_data.quat.w, imu2_data.quat.x, imu2_data.quat.y, imu2_data.quat.z);
+            printf("Acceleration: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu2_data.acc.x, imu2_data.acc.y, imu2_data.acc.z);
+            printf("Gyroscope: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu2_data.gyro.x, imu2_data.gyro.y, imu2_data.gyro.z);
+            break;
+        }
+        
+        case CMD_GET_ALL_DATA: {
+            // 解析所有传感器数据
+            // 角度
+            memcpy(&encoder_data.angle, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // IMU1数据
+            // 四元数
+            memcpy(&imu1_data.quat.w, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.quat.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 加速度
+            memcpy(&imu1_data.acc.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.acc.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.acc.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 角速度
+            memcpy(&imu1_data.gyro.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.gyro.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu1_data.gyro.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // IMU2数据
+            // 四元数
+            memcpy(&imu2_data.quat.w, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.quat.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 加速度
+            memcpy(&imu2_data.acc.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.acc.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.acc.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            
+            // 角速度
+            memcpy(&imu2_data.gyro.x, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.gyro.y, &RS485_RxBuffer[rxIndex], sizeof(float));
+            rxIndex += sizeof(float);
+            memcpy(&imu2_data.gyro.z, &RS485_RxBuffer[rxIndex], sizeof(float));
+            
+            // 打印所有数据
+            printf("All Sensor Data:\r\n");
+            printf("Angle: %.2f degrees\r\n", encoder_data.angle);
+            
+            printf("IMU1 Data:\r\n");
+            printf("  Quaternion: w=%.4f, x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu1_data.quat.w, imu1_data.quat.x, imu1_data.quat.y, imu1_data.quat.z);
+            printf("  Acceleration: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu1_data.acc.x, imu1_data.acc.y, imu1_data.acc.z);
+            printf("  Gyroscope: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu1_data.gyro.x, imu1_data.gyro.y, imu1_data.gyro.z);
+            
+            printf("IMU2 Data:\r\n");
+            printf("  Quaternion: w=%.4f, x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu2_data.quat.w, imu2_data.quat.x, imu2_data.quat.y, imu2_data.quat.z);
+            printf("  Acceleration: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu2_data.acc.x, imu2_data.acc.y, imu2_data.acc.z);
+            printf("  Gyroscope: x=%.4f, y=%.4f, z=%.4f\r\n", 
+                   imu2_data.gyro.x, imu2_data.gyro.y, imu2_data.gyro.z);
+            break;
+        }
+        
+        default:
+            printf("Unknown command response: 0x%02X\r\n", cmd);
+            break;
+    }
+    
+    // 清空接收计数器，准备接收下一帧
+    RS485_RxCount = 0;
+    frameReceived = 0;
+}
+
+/**
+ * @brief UART接收中断回调函数
+ * @param huart UART处理结构体指针
+ */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
+    if (huart->Instance == USART3) {
+        // 增加接收计数器
+        RS485_RxCount++;
+        
+        // 查找帧头和帧尾
+        bool headerFound = false;
+        bool tailFound = false;
+        uint16_t headerPos = 0;
+        
+        // 只在累积了足够多的数据后尝试查找帧头
+        if (RS485_RxCount >= FRAME_HEADER_SIZE) {
+            // 检查是否有可能的帧头
+            for (uint16_t i = 0; i <= RS485_RxCount - FRAME_HEADER_SIZE; i++) {
+                if (IsFrameHeaderFound(RS485_RxBuffer, i)) {
+                    headerFound = true;
+                    headerPos = i;
+                    break;
+                }
+            }
+            
+            // 如果找到帧头，且之后有足够的数据，检查是否有帧尾
+            if (headerFound && RS485_RxCount - headerPos - FRAME_HEADER_SIZE >= FRAME_TAIL_SIZE) {
+                for (uint16_t i = headerPos + FRAME_HEADER_SIZE; i <= RS485_RxCount - FRAME_TAIL_SIZE; i++) {
+                    if (IsFrameTailFound(RS485_RxBuffer, i)) {
+                        tailFound = true;
+                        frameReceived = 1; // 完整帧接收标志
+                        break;
+                    }
+                }
+            }
+        }
+        
+        // 如果缓冲区即将满但没有找到有效帧，清空缓冲区
+        if (RS485_RxCount >= RS485_RX_BUFFER_SIZE - 10 && !tailFound) {
+            // 如果找到帧头但没有帧尾，保留帧头之后的数据
+            if (headerFound) {
+                memmove(RS485_RxBuffer, &RS485_RxBuffer[headerPos], RS485_RxCount - headerPos);
+                RS485_RxCount -= headerPos;
+            } else {
+                // 没有找到帧头，清空缓冲区
+                RS485_RxCount = 0;
+            }
+        }
+        
+        // 继续接收
+        if (RS485_RxCount < RS485_RX_BUFFER_SIZE) {
+            HAL_UART_Receive_IT(&huart3, &RS485_RxBuffer[RS485_RxCount], 1);
+        } else {
+            // 缓冲区已满，重置
+            RS485_RxCount = 0;
+            HAL_UART_Receive_IT(&huart3, &RS485_RxBuffer[0], 1);
+        }
+    }
+}
+
+/**
+ * @brief 主机任务函数，用于在FreeRTOS中调用
+ * @param argument 任务参数
+ */
+void RS485_Master_Task(void *argument) {
+    // 初始化RS485主机
+    RS485_Master_Init();
+    
+    // 提示信息
+    printf("RS485 Master initialized\r\n");
+    printf("Commands:\r\n");
+    printf("1: Query device status\r\n");
+    printf("2: Get angle sensor data\r\n");
+    printf("3: Get IMU1 quaternion\r\n");
+    printf("4: Get IMU1 acceleration\r\n");
+    printf("5: Get IMU1 gyroscope\r\n");
+    printf("6: Get IMU2 quaternion\r\n");
+    printf("7: Get IMU2 acceleration\r\n");
+    printf("8: Get IMU2 gyroscope\r\n");
+    printf("9: Get IMU1 all data\r\n");
+    printf("A: Get IMU2 all data\r\n");
+    printf("B: Get all sensor data\r\n");
+    
+    for (;;) {
+        // 定期查询设备状态
+        RS485_SendCommand(CMD_QUERY_STATUS);
+        
+        // 等待响应
+        if (RS485_WaitForResponse(500)) {
+            // 处理响应
+            ProcessResponse();
+        } else {
+            printf("No response from slave (status query)\r\n");
+        }
+        
+        // 等待一段时间
+        osDelay(2000);
+        
+        // 获取角度数据
+        RS485_SendCommand(CMD_GET_ANGLE);
+        
+        // 等待响应
+        if (RS485_WaitForResponse(500)) {
+            ProcessResponse();
+        } else {
+            printf("No response from slave (angle query)\r\n");
+        }
+        
+        // 等待一段时间
+        osDelay(2000);
+        
+        // 获取IMU1四元数
+        RS485_SendCommand(CMD_GET_IMU1_QUAT);
+        
+        // 等待响应
+        if (RS485_WaitForResponse(500)) {
+            ProcessResponse();
+        } else {
+            printf("No response from slave (IMU1 quaternion query)\r\n");
+        }
+        
+        // 等待一段时间
+        osDelay(2000);
+        
+        // 获取所有数据
+        RS485_SendCommand(CMD_GET_ALL_DATA);
+        
+        // 等待响应
+        if (RS485_WaitForResponse(500)) {
+            ProcessResponse();
+        } else {
+            printf("No response from slave (all data query)\r\n");
+        }
+        
+        // 等待一段时间
+        osDelay(5000);
+    }
+}
+
+/**
+ * @brief 发送特定命令的简便函数
+ * @param cmd 命令码
+ */
+void SendSpecificCommand(uint8_t cmd) {
+    RS485_SendCommand(cmd);
+    
+    // 等待响应
+    if (RS485_WaitForResponse(500)) {
+        ProcessResponse();
+    } else {
+        printf("No response from slave (command 0x%02X)\r\n", cmd);
+    }
+}
