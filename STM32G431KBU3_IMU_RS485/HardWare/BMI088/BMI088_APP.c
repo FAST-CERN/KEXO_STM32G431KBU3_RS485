@@ -28,11 +28,11 @@ uint8_t  i2c_rxbuf[10]={0};
 
 IMU_Data_t  bmi088_data[IMU_COUNT];
 
-Acc_t acc_bmi_up  = {0.0f, 0.0f, 0.0f};
-Acc_t acc_bmi_down  = {0.0f, 0.0f, 0.0f};
+Acc_t acc_bmi_up  = {1.0f, 2.0f, 3.0f};
+Acc_t acc_bmi_down  = {3.0f, 2.0f, 1.0f};
 
-Gryo_t gryo_bmi_up  = {0.0f, 0.0f, 0.0f};
-Gryo_t gryo_bmi_down  = {0.0f, 0.0f, 0.0f};
+Gryo_t gryo_bmi_up  = {1.0f, 2.0f, 3.0f};
+Gryo_t gryo_bmi_down  = {3.0f, 2.0f, 1.0f};
 
 
 void data_move(Acc_t* acc){
@@ -45,19 +45,6 @@ void  IMU_BMI088_LOOP(){
 	get_gyro(1);
 	get_accelerometer(2);
 	get_gyro(2);
-//	acc_bmi_up.x=bmi0881.acceleration_x;
-//	acc_bmi_up.y=bmi0881.acceleration_y;
-//	acc_bmi_up.z=bmi0881.acceleration_z;
-//	acc_bmi_down.x=bmi0882.acceleration_x;
-//	acc_bmi_down.y=bmi0882.acceleration_y;
-//	acc_bmi_down.z=bmi0882.acceleration_z;
-//
-//	gryo_bmi_up.x=bmi0881.gyro_x;
-//	gryo_bmi_up.y=bmi0881.gyro_y;
-//	gryo_bmi_up.z=bmi0881.gyro_z;
-//	gryo_bmi_down.x=bmi0882.gyro_x;
-//	gryo_bmi_down.y=bmi0882.gyro_y;
-//	gryo_bmi_down.z=bmi0882.gyro_z;
 
 	bmi088_data[IMU_UP].acc=acc_bmi_up;
 	bmi088_data[IMU_UP].gyro=gryo_bmi_up;
@@ -66,8 +53,9 @@ void  IMU_BMI088_LOOP(){
 
 	set_imu_data(&bmi088_data[IMU_UP], IMU_UP);
 	set_imu_data(&bmi088_data[IMU_DOWN], IMU_DOWN);
-//	printf("acc_x:%f\r\n",acc_bmi_up.x);
-	osDelay(4);
+	//printf("acc_up_sou:%f \t %f \t %f \r\n",bmi088_data[IMU_UP].acc.x,bmi088_data[IMU_UP].acc.y,bmi088_data[IMU_UP].acc.z);
+	//printf("acc_dn_sou:%f \t %f \t %f \r\n",bmi088_data[IMU_DOWN].acc.x,bmi088_data[IMU_DOWN].acc.y,bmi088_data[IMU_DOWN].acc.z);
+	//osDelay(7);
 
 }
 
@@ -131,11 +119,11 @@ void imu_reset(uint8_t add) {
 
     i2c_txbuf[0] = 0x7E; 
     i2c_txbuf[1] = 0xB6; 
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 50);
     osDelay(10);
     i2c_txbuf[0] = 0x7D; 
     i2c_txbuf[1] = 0x04; 
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 50);
     osDelay(10);
     i2c_txbuf[0] = 0x12; 
 } 
@@ -169,7 +157,7 @@ void set_acc_range(uint8_t pRange,uint8_t add) {
     }
     i2c_txbuf[0] = 0x41;
     i2c_txbuf[1] = pRange;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 50);
 }
  
 void get_acc_range(uint8_t add) {
@@ -186,8 +174,8 @@ void get_acc_range(uint8_t add) {
         return ;
     }		
     i2c_txbuf[0] = 0x41;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     selectedBmi088->acc_range = i2c_rxbuf[0];
 }
  
@@ -203,7 +191,7 @@ void set_acc_bwp_odr(uint8_t pBwp, uint8_t pOdr,uint8_t add) {
     }	
     i2c_txbuf[0] = 0x40;
     i2c_txbuf[1] = ((pBwp << 4) | (pOdr & 0x0F));
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 2, 50);
 }
  
 void get_acc_bwp_odr(uint8_t  add) {
@@ -220,8 +208,8 @@ void get_acc_bwp_odr(uint8_t  add) {
         return ;
     }		
     i2c_txbuf[0] = 0x40;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     selectedBmi088->acc_bwp = (i2c_rxbuf[0] >> 4);
     selectedBmi088->acc_odr = (i2c_rxbuf[0] & 0x0F);
 }
@@ -246,34 +234,34 @@ void get_accelerometer(uint8_t add) {
     }		
     //ACC_X
     i2c_txbuf[0] = 0x12;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     acc_l = i2c_rxbuf[0];
     i2c_txbuf[0] = 0x13;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     acc_m = i2c_rxbuf[0];
     selectedAcc->x = calculateAccel(((int16_t)(acc_m << 8) | acc_l),add);
 //    selectedBmi088->acceleration_x = calculateAccel(((int16_t)(acc_m << 8) | acc_l),add);
     //ACC_Y
     i2c_txbuf[0] = 0x14;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     acc_l = i2c_rxbuf[0];
     i2c_txbuf[0] = 0x15;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     acc_m = i2c_rxbuf[0];
     selectedAcc->y = calculateAccel(((int16_t)(acc_m << 8) | acc_l),add);
   // selectedBmi088->acceleration_y = calculateAccel(((int16_t)(acc_m << 8) | acc_l),add);
     //ACC_Z
     i2c_txbuf[0] = 0x16;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     acc_l = i2c_rxbuf[0];
     i2c_txbuf[0] = 0x17;
-    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 1000);
-    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 1000);
+    HAL_I2C_Master_Transmit(hi2c, 0x32, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0x32, i2c_rxbuf, 1, 50);
     acc_m = i2c_rxbuf[0];
     selectedAcc->z = calculateAccel(((int16_t)(acc_m << 8) | acc_l),add);
 //    selectedBmi088->acceleration_z = calculateAccel(((int16_t)(acc_m << 8) | acc_l),add);
@@ -295,7 +283,7 @@ void set_gyro_range(uint8_t pRange, uint8_t add) {
     } 
     i2c_txbuf[0] = 0x0F; 
     i2c_txbuf[1] = pRange; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 2, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 2, 50);
 } 
   
 void get_gyro_range(uint8_t add) { 
@@ -312,8 +300,8 @@ void get_gyro_range(uint8_t add) {
         return; 
     } 
     i2c_txbuf[0] = 0x0F; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     selectedBmi088->gyro_range = i2c_rxbuf[0]; 
 } 
   
@@ -329,7 +317,7 @@ void set_gyro_bwp(uint8_t pBwp, uint8_t add) {
     } 
     i2c_txbuf[0] = 0x10; 
     i2c_txbuf[1] = pBwp; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 2, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 2, 50);
 } 
   
 void get_gyro_bwp(uint8_t add) { 
@@ -346,8 +334,8 @@ void get_gyro_bwp(uint8_t add) {
         return; 
     } 
     i2c_txbuf[0] = 0x10; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     selectedBmi088->gyro_bwp = i2c_rxbuf[0]; 
 } 
   
@@ -371,34 +359,34 @@ void get_gyro(uint8_t add) {
     } 
     //GYRO_X 
     i2c_txbuf[0] = 0x02; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     acc_l = i2c_rxbuf[0]; 
     i2c_txbuf[0] = 0x03; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     acc_m = i2c_rxbuf[0]; 
     selectedGryo->x = ((int16_t)(acc_m << 8) | acc_l);
 //    selectedBmi088->gyro_x = ((int16_t)(acc_m << 8) | acc_l);
     //GYRO_Y 
     i2c_txbuf[0] = 0x04; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     acc_l = i2c_rxbuf[0]; 
     i2c_txbuf[0] = 0x05; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     acc_m = i2c_rxbuf[0]; 
     selectedGryo->y = ((int16_t)(acc_m << 8) | acc_l);
 //    selectedBmi088->gyro_y = ((int16_t)(acc_m << 8) | acc_l);
     //GYRO_Z 
     i2c_txbuf[0] = 0x06; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     acc_l = i2c_rxbuf[0]; 
     i2c_txbuf[0] = 0x07; 
-    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 1000); 
-    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 1000); 
+    HAL_I2C_Master_Transmit(hi2c, 0xD2, i2c_txbuf, 1, 50);
+    HAL_I2C_Master_Receive(hi2c, 0xD2, i2c_rxbuf, 1, 50);
     acc_m = i2c_rxbuf[0]; 
     selectedGryo->z = ((int16_t)(acc_m << 8) | acc_l);
 //    selectedBmi088->gyro_z = ((int16_t)(acc_m << 8) | acc_l);

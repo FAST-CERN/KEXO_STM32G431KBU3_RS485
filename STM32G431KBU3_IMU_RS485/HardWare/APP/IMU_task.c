@@ -1,5 +1,5 @@
 #include "IMU_task.h"
-#include "cmsis_os.h"
+//#include "cmsis_os.h"
 #include <stdio.h>
 
 #include "imu.h"
@@ -12,11 +12,11 @@ void app_imu_task_init()
 #if IMU_TYPE == BMI088
 	imu_bmi088_Init(1);
 	imu_bmi088_Init(2);
-    while (!all_devices_initialized()) {
-    	osDelay(100);
-    }
-
-    printf("All devices initialized, entering IMU main loop.\r\n");
+//    while (!all_devices_initialized()) {
+//    	osDelay(100);
+//    }
+//
+//    printf("All devices initialized, entering IMU main loop.\r\n");
 #elif IMU_TYPE == 20948
 	IMU_INIT();
 #else

@@ -6,6 +6,7 @@
 ../Core/Src/RS485_task.c:112:6:RS485_Send	16	static
 ../Core/Src/RS485_task.c:142:9:CalculateChecksum	24	static
 ../Core/Src/RS485_task.c:160:6:VerifyChecksum	24	static
-../Core/Src/RS485_task.c:174:6:ProcessCommand	296	static
-../Core/Src/RS485_task.c:624:6:HAL_UART_RxCpltCallback	24	static
-../Core/Src/RS485_task.c:728:6:RS485_CheckStatus	16	static
+../Core/Src/RS485_task.c:174:6:ProcessCommand	264	static
+../Core/Src/RS485_task.c:653:6:HAL_UART_RxCpltCallback	24	static
+../Core/Src/RS485_task.c:757:6:RS485_CheckStatus	16	static
+../Core/Src/RS485_task.c:777:6:RS485_AUTO_Send	80	static

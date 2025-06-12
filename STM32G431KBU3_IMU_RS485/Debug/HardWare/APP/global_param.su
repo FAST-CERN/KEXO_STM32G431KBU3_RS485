@@ -1,8 +1,8 @@
 ../HardWare/APP/global_param.c:18:6:all_devices_initialized	4	static
 ../HardWare/APP/global_param.c:37:6:signal_device_initialized	16	static
-../HardWare/APP/global_param.c:62:6:init_system_mutex	8	static
-../HardWare/APP/global_param.c:69:6:lock_system_state	8	static
-../HardWare/APP/global_param.c:76:6:unlock_system_state	8	static
+../HardWare/APP/global_param.c:62:6:init_system_mutex	4	static
+../HardWare/APP/global_param.c:69:6:lock_system_state	4	static
+../HardWare/APP/global_param.c:76:6:unlock_system_state	4	static
 ../HardWare/APP/global_param.c:83:6:get_imu_data	16	static
 ../HardWare/APP/global_param.c:104:6:set_imu_data	16	static
 ../HardWare/APP/global_param.c:124:6:get_encoder_data	16	static

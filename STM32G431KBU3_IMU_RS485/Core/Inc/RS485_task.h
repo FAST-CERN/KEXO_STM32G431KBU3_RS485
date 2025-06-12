@@ -24,6 +24,8 @@ extern "C" {
 #define CMD_GET_IMU1_ALL         0x09    // 获取IMU1全部数据
 #define CMD_GET_IMU2_ALL         0x0A    // 获取IMU2全部数据
 #define CMD_GET_ALL_DATA         0x0B    // 获取所有传感器数据
+#define CMD_GET_ALL_AUTO_START   0x0C    // 查询设备状态
+#define CMD_GET_ALL_AUTO_STOP    0x0D    // 查询设备状态
 
 /* 定义通信协议帧格式 - 3字节帧头和帧尾 */
 #define FRAME_HEADER_SIZE        3       // 帧头大小

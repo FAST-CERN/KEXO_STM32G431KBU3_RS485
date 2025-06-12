@@ -1,12 +1,12 @@
 #include "main.h"
 #include "global_param.h"
-#include "cmsis_os.h"
+//#include "cmsis_os.h"
 #include <stdio.h>
 #include <stdbool.h>
 
 bool success = 1;
 
-osSemaphoreId_t initSemaphore;
+//osSemaphoreId_t initSemaphore;
 
 DeviceInitStatus g_device_status = {
     .imu_up_init = false,
@@ -27,10 +27,10 @@ SystemState g_system_state = {
 };
 
 // Mutex definition for system state access
-osMutexId_t system_state_mutex_id = NULL;
-const osMutexAttr_t system_state_mutex_attributes = {
-  .name = "system_state_mutex"
-};
+//osMutexId_t system_state_mutex_id = NULL;
+//const osMutexAttr_t system_state_mutex_attributes = {
+//  .name = "system_state_mutex"
+//};
 
 
 // Signal that a device has been initialized
@@ -55,28 +55,28 @@ void signal_device_initialized(const char* device_name, bool status) {
     unlock_system_state();
 
     // Release the init semaphore to update UI or other waiting threads
-    osSemaphoreRelease(initSemaphore);
+    //osSemaphoreRelease(initSemaphore);
 }
 
 // Initialize the system mutex
 void init_system_mutex(void) {
-    if (system_state_mutex_id == NULL) {
-        system_state_mutex_id = osMutexNew(&system_state_mutex_attributes);
-    }
+//    if (system_state_mutex_id == NULL) {
+//        system_state_mutex_id = osMutexNew(&system_state_mutex_attributes);
+//    }
 }
 
 // Lock the system state mutex
 void lock_system_state(void) {
-   if (system_state_mutex_id != NULL) {
-   	osMutexAcquire(system_state_mutex_id, osWaitForever);
-   }
+//   if (system_state_mutex_id != NULL) {
+//   	osMutexAcquire(system_state_mutex_id, osWaitForever);
+//   }
 }
 
 // Unlock the system state mutex
 void unlock_system_state(void) {
-   if (system_state_mutex_id != NULL) {
-       osMutexRelease(system_state_mutex_id);
-   }
+//   if (system_state_mutex_id != NULL) {
+//       osMutexRelease(system_state_mutex_id);
+//   }
 }
 
 // Get IMU data with mutex protection

@@ -6,7 +6,7 @@ extern "C" {
 #endif
 
 #include "main.h"
-#include "cmsis_os.h"
+//#include "cmsis_os.h"
 #include <stdbool.h>
 #include <string.h>
 #include "imu.h"
@@ -21,7 +21,7 @@ typedef struct {
 
 extern DeviceInitStatus g_device_status;
 extern bool success;
-extern osSemaphoreId_t initSemaphore;
+//extern osSemaphoreId_t initSemaphore;
 
 
 bool all_devices_initialized();
@@ -53,7 +53,7 @@ typedef struct {
     EncoderData encoder1;                      // Encoder 1 data
 
     // System mutex for accessing shared data
-    osMutexId_t system_mutex;                  // Mutex for accessing system data
+    //osMutexId_t system_mutex;                  // Mutex for accessing system data
 
 } SystemState;
 

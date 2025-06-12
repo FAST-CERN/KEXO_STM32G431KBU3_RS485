@@ -46,7 +46,7 @@ extern "C" {
 
 /* Exported macro ------------------------------------------------------------*/
 /* USER CODE BEGIN EM */
-
+#define osDelay(a) HAL_Delay(a);
 /* USER CODE END EM */
 
 /* Exported functions prototypes ---------------------------------------------*/
@@ -61,7 +61,7 @@ void Error_Handler(void);
 #define MT6835_CS1_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
-
+extern uint8_t AUTO_SEND_SENSOR_DATA;
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

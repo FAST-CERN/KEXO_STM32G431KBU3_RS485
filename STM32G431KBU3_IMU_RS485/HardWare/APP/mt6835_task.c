@@ -1,5 +1,5 @@
 #include "mt6835_task.h"
-#include "cmsis_os.h"
+//#include "cmsis_os.h"
 #include <stdio.h>
 
 #include "mt6835.h"
@@ -22,7 +22,7 @@ void app_mt6835_task_init()
 
     g_device_status.mt6835_cs1_init = success1;
 
-    osSemaphoreRelease(initSemaphore);
+//    osSemaphoreRelease(initSemaphore);
 
     osDelay(200);
 
@@ -35,17 +35,18 @@ void app_mt6835_task_init()
         printf("MT6835 task initialization incomplete with errors.\r\n");
     }
 
-    while (!all_devices_initialized())
-    {
-        osDelay(100);
-    }
-    printf("All devices initialized, entering MT6835 main loop.\r\n");
+//    while (!all_devices_initialized())
+//    {
+//        osDelay(100);
+//    }
+//    printf("All devices initialized, entering MT6835 main loop.\r\n");
 }
+
+EncoderData encoder_data1;
 
 void app_mt6835_task_loop()
 {
 
-    EncoderData encoder_data1;
     encoder_data1.angle = ReadAngle_Burst_8bits(MT6835_CS1) * 360.0 / 0x1fffff;
 
     if (encoder_data1.angle <= 180)
@@ -59,7 +60,9 @@ void app_mt6835_task_loop()
 
     set_encoder_data(&encoder_data1, 0);
 
+    printf("MT6835 ANGLE: %f\r\n", encoder_data1.angle);
 
-    osDelay(4);
+
+    //osDelay(7);
 }
 

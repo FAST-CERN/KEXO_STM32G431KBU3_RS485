@@ -18,9 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
-#include "cmsis_os.h"
 #include "i2c.h"
-#include "iwdg.h"
 #include "spi.h"
 #include "usart.h"
 #include "gpio.h"
@@ -57,12 +55,11 @@ int __io_putchar(int ch)
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+uint8_t AUTO_SEND_SENSOR_DATA = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
-void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -106,30 +103,34 @@ int main(void)
   MX_SPI1_Init();
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
-  MX_IWDG_Init();
   /* USER CODE BEGIN 2 */
-  HAL_IWDG_Refresh(&hiwdg);
+  //HAL_IWDG_Refresh(&hiwdg);
   HAL_Delay(100);
   HAL_UART_Receive_IT(&huart2, &RS485_RxBuffer[0], 1);
-
+  printf("Reset\r\n");
+  printf("Reset\r\n");
+  printf("Reset\r\n");
+  printf("Reset\r\n");
+  printf("Reset\r\n");
   /* USER CODE END 2 */
-
-  /* Init scheduler */
-  osKernelInitialize();
-
-  /* Call init function for freertos objects (in cmsis_os2.c) */
-  MX_FREERTOS_Init();
-
-  /* Start scheduler */
-  osKernelStart();
-
-  /* We should never get here as control is now taken by the scheduler */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   HAL_UART_Receive_IT(&huart2, &RS485_RxBuffer[0], 1);
+
+  RS485_Init();
+  app_imu_task_init();
+  app_mt6835_task_init();
+
+
   while (1)
   {
+	  //HAL_IWDG_Refresh(&hiwdg);
+	  IMU_BMI088_LOOP();
+	  app_mt6835_task_loop();
+	  //HAL_IWDG_Refresh(&hiwdg);
+	  HAL_Delay(6);
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -153,9 +154,8 @@ void SystemClock_Config(void)
   /** Initializes the RCC Oscillators according to the specified parameters
   * in the RCC_OscInitTypeDef structure.
   */
-  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_LSI|RCC_OSCILLATORTYPE_HSE;
+  RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
-  RCC_OscInitStruct.LSIState = RCC_LSI_ON;
   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_ON;
   RCC_OscInitStruct.PLL.PLLSource = RCC_PLLSOURCE_HSE;
   RCC_OscInitStruct.PLL.PLLM = RCC_PLLM_DIV1;
