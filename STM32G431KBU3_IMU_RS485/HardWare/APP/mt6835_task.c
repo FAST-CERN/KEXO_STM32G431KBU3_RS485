@@ -60,7 +60,7 @@ void app_mt6835_task_loop()
 
     set_encoder_data(&encoder_data1, 0);
 
-    printf("MT6835 ANGLE: %f\r\n", encoder_data1.angle);
+//    printf("MT6835 ANGLE: %f\r\n", encoder_data1.angle);
 
 
     //osDelay(7);

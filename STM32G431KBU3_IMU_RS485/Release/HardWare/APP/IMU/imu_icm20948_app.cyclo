@@ -1,0 +1,21 @@
+../HardWare/APP/IMU/imu_icm20948_app.cpp:16:1:icm20948_app::icm20948_app(uint8_t, uint8_t, uint8_t)	7
+../HardWare/APP/IMU/imu_icm20948_app.cpp:27:1:icm20948_app::~icm20948_app()	4
+../HardWare/APP/IMU/imu_icm20948_app.cpp:154:6:void icm20948_app::timer_cbk()	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:173:6:void icm20948_app::set_gyro_bias(float, float, float)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:179:6:void icm20948_app::set_gyro_bias(float*)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:185:6:void icm20948_app::set_acc_bias(float, float, float)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:191:6:void icm20948_app::set_acc_bias(float*)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:197:6:void icm20948_app::set_acc_mat(float (*)[3])	2
+../HardWare/APP/IMU/imu_icm20948_app.cpp:205:6:void icm20948_app::set_mag_calib_hard(float, float, float)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:211:6:void icm20948_app::set_mag_calib_hard(float*)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:217:6:void icm20948_app::set_mag_calib_soft(float (*)[3])	2
+../HardWare/APP/IMU/imu_icm20948_app.cpp:225:6:void icm20948_app::print_acc()	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:230:6:void icm20948_app::print_gyro()	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:235:6:void icm20948_app::print_mag()	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:240:6:void icm20948_app::print_temp()	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:244:6:void icm20948_app::get_quat(float*)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:74:6:void icm20948_app::loop()	22
+../HardWare/APP/IMU/imu_icm20948_app.cpp:251:6:void icm20948_app::get_acc(float*)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:257:6:void icm20948_app::get_gyro(float*)	1
+../HardWare/APP/IMU/imu_icm20948_app.cpp:46:6:bool icm20948_app::init_imu(bool)	4
+../HardWare/APP/IMU/imu_icm20948_app.cpp:30:6:bool icm20948_app::init()	7

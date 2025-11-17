@@ -2,7 +2,7 @@
 ../Core/Src/i2c.c:74:6:MX_I2C2_Init	4
 ../Core/Src/i2c.c:117:6:HAL_I2C_MspInit	5
 ../Core/Src/i2c.c:198:6:HAL_I2C_MspDeInit	3
-../Core/Src/i2c.c:245:20:get_i2c_handle	3
+../Core/Src/i2c.c:245:20:get_i2c_handle	1
 ../Core/Src/i2c.c:256:6:I2C_write_bus	1
 ../Core/Src/i2c.c:264:6:I2C_read_bus	1
 ../Core/Src/i2c.c:272:6:I2C_write	1

@@ -22,13 +22,17 @@
 #include "spi.h"
 #include "usart.h"
 #include "gpio.h"
+#include "tim.h"
+#include "flash.h"
+
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "imu.h"
+#include "task_handler.h"
+
+#include "imu_task.h"
 #include "mt6835.h"
 #include "RS485_task.h"
-
 #include <stdio.h>
 int __io_putchar(int ch)
 {
@@ -75,7 +79,6 @@ void SystemClock_Config(void);
   */
 int main(void)
 {
-
   /* USER CODE BEGIN 1 */
 
   /* USER CODE END 1 */
@@ -86,7 +89,6 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
   /* USER CODE END Init */
 
   /* Configure the system clock */
@@ -104,38 +106,64 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+//  MX_TIM2_Init();
+
   //HAL_IWDG_Refresh(&hiwdg);
   HAL_Delay(100);
   HAL_UART_Receive_IT(&huart2, &RS485_RxBuffer[0], 1);
-  printf("Reset\r\n");
-  printf("Reset\r\n");
-  printf("Reset\r\n");
-  printf("Reset\r\n");
-  printf("Reset\r\n");
-  /* USER CODE END 2 */
-
-  /* Infinite loop */
-  /* USER CODE BEGIN WHILE */
-  HAL_UART_Receive_IT(&huart2, &RS485_RxBuffer[0], 1);
-
   RS485_Init();
-  app_imu_task_init();
-  app_mt6835_task_init();
+  task_handler_init();
+  printf("[INFO] System initialization OK!\r\n");
+  printf("[INFO] System clock: %ld Hz\r\n", HAL_RCC_GetSysClockFreq());
 
+  // Start TIM2 for 10ms tasks
+//  __HAL_TIM_CLEAR_IT(&htim2, TIM_IT_UPDATE);
+//  HAL_TIM_Base_Start_IT(&htim2);
 
+  imu_task_init();
   while (1)
   {
-	  //HAL_IWDG_Refresh(&hiwdg);
-	  IMU_BMI088_LOOP();
-	  app_mt6835_task_loop();
-	  //HAL_IWDG_Refresh(&hiwdg);
-	  HAL_Delay(6);
+	if(app_task_handler.task_10ms_flag){
+		app_task_handler.task_10ms_flag = 0;
 
-    /* USER CODE END WHILE */
+		// 10ms task
+//		HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET);
+		imu_cbk_timer();	// moved to loop
+		imu_task_loop();
+		RS485_AUTO_Send();
+//		HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_RESET);
+	}
+	if(app_task_handler.task_20ms_flag){
+		app_task_handler.task_20ms_flag = 0;
+	}
+	if(app_task_handler.task_50ms_flag){
+		app_task_handler.task_50ms_flag = 0;
+	}
+	if(app_task_handler.task_100ms_flag){
+		app_task_handler.task_100ms_flag = 0;
 
-    /* USER CODE BEGIN 3 */
+		// process IMU state switch command
+		if(imu_set_run_flag == 1){
+			imu_set_run_flag = 0;
+			imu_stat_run();	// Set IMU to run mode
+		}
+		else if(imu_set_stop_flag == 1){
+			imu_set_stop_flag = 0;
+			imu_stat_stop();	// Set IMU to stop mode
+		}
+		else if(imu_set_calib_flag == 1){
+			imu_set_calib_flag = 0;
+			imu_stat_calib();	// Set IMU to calibration mode
+		}
+
+		// process IMU calibration data load command
+		if(imu_load_calib_flag == 1){
+			imu_load_calib_flag = 0;
+			// Load IMU calibration data from flash
+			imu_write_calib();
+		}
+	}
   }
-  /* USER CODE END 3 */
 }
 
 /**
@@ -184,7 +212,6 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-
 /* USER CODE END 4 */
 
 /**
@@ -203,9 +230,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
   if (htim->Instance == TIM1)
   {
     HAL_IncTick();
+    task_handler_callback();
   }
   /* USER CODE BEGIN Callback 1 */
 
+  if (htim->Instance == TIM2)
+  {
+
+  }
   /* USER CODE END Callback 1 */
 }
 

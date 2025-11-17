@@ -1,0 +1,10 @@
+../HardWare/APP/IMU/mahony_ahrs.c:509:6:ahrs_param_deinit	0	static
+../HardWare/APP/IMU/mahony_ahrs.c:535:6:quat_2_rpy	32	static
+../HardWare/APP/IMU/mahony_ahrs.c:561:7:inv_sqrt_f32	0	static,ignoring_inline_asm
+../HardWare/APP/IMU/mahony_ahrs.c:6:6:ahrs_init	56	static,ignoring_inline_asm
+../HardWare/APP/IMU/mahony_ahrs.c:55:6:ahrs_init_mag	48	static
+../HardWare/APP/IMU/mahony_ahrs.c:140:6:ahrs_update	80	static
+../HardWare/APP/IMU/mahony_ahrs.c:231:6:ahrs_update_mag	88	static,ignoring_inline_asm
+../HardWare/APP/IMU/mahony_ahrs.c:360:6:ahrs_update_mag_adapt	96	static,ignoring_inline_asm
+../HardWare/APP/IMU/mahony_ahrs.c:568:7:inv_sqrt_f	0	static
+../HardWare/APP/IMU/mahony_ahrs.c:580:8:inv_sqrt_d	16	static

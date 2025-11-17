@@ -16,7 +16,7 @@ A C++ interface to the ICM-20948
 
 #define ICM_20948_ARD_UNUSED_PIN 0xFF
 
-// ¶¨ÒåI2C×ÜÏßºÅ
+// ï¿½ï¿½ï¿½ï¿½I2Cï¿½ï¿½ï¿½ßºï¿½
 #define I2C_BUS_1 1
 #define I2C_BUS_2 2
 
@@ -273,18 +273,20 @@ private:
 protected:
 public:
 //  TwoWire *_i2c;
-	uint8_t _i2c_bus;  // I2C×ÜÏß±àºÅ
-  uint8_t _addr;
-  uint8_t _ad0;
-  bool _ad0val;
-  ICM_20948_Serif_t _serif;
+	uint8_t _i2c_bus;  // I2Cï¿½ï¿½ï¿½ß±ï¿½ï¿½
+	uint8_t _addr;
+ 	uint8_t _ad0;
+ 	bool _ad0val;
+ 	ICM_20948_Serif_t _serif;
 
-  ICM_20948_I2C(); // Constructor
+ 	ICM_20948_I2C(); // Constructor
 
-  //virtual ICM_20948_Status_e begin();
+ 	//virtual ICM_20948_Status_e begin();
+	// added
+	uint8_t _id	= 0;
 
-  // ÐÞ¸Äbeginº¯Êý£¬Ö§³Ö×ÜÏßºÍµØÖ·Ñ¡Ôñ
-  virtual ICM_20948_Status_e begin(uint8_t i2c_bus = I2C_BUS_1, uint8_t addr = ICM_20948_I2C_ADDR_AD0);
+ 	// ï¿½Þ¸ï¿½beginï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ö§ï¿½ï¿½ï¿½ï¿½ï¿½ßºÍµï¿½Ö·Ñ¡ï¿½ï¿½
+ 	virtual ICM_20948_Status_e begin(uint8_t i2c_bus = I2C_BUS_1, uint8_t addr = ICM_20948_I2C_ADDR_AD0);
 
 };
 

@@ -1,5 +1,5 @@
-HardWare/APP/IMU_task.o: ../HardWare/APP/IMU_task.c \
- ../HardWare/APP/IMU_task.h ../Core/Inc/main.h \
+Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal.o: \
+ ../Drivers/STM32G4xx_HAL_Driver/Src/stm32g4xx_hal.c \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h \
  ../Core/Inc/stm32g4xx_hal_conf.h \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_rcc.h \
@@ -32,12 +32,7 @@ HardWare/APP/IMU_task.o: ../HardWare/APP/IMU_task.c \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim.h \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h \
- ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h \
- ../HardWare/ICM20948/Inc/imu.h ../HardWare/APP/global_param.h \
- ../HardWare/BMI088/BMI088_APP.h ../Core/Inc/i2c.h ../Core/Inc/main.h \
- ../HardWare/APP/global_param.h
-../HardWare/APP/IMU_task.h:
-../Core/Inc/main.h:
+ ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h
 ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal.h:
 ../Core/Inc/stm32g4xx_hal_conf.h:
 ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_rcc.h:
@@ -71,9 +66,3 @@ HardWare/APP/IMU_task.o: ../HardWare/APP/IMU_task.c \
 ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_tim_ex.h:
 ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h:
 ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h:
-../HardWare/ICM20948/Inc/imu.h:
-../HardWare/APP/global_param.h:
-../HardWare/BMI088/BMI088_APP.h:
-../Core/Inc/i2c.h:
-../Core/Inc/main.h:
-../HardWare/APP/global_param.h:

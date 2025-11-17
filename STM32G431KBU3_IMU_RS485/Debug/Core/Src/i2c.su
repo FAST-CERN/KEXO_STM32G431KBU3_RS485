@@ -1,9 +1,9 @@
 ../Core/Src/i2c.c:31:6:MX_I2C1_Init	8	static
 ../Core/Src/i2c.c:74:6:MX_I2C2_Init	8	static
-../Core/Src/i2c.c:117:6:HAL_I2C_MspInit	128	static
-../Core/Src/i2c.c:198:6:HAL_I2C_MspDeInit	16	static
-../Core/Src/i2c.c:245:20:get_i2c_handle	16	static
-../Core/Src/i2c.c:256:6:I2C_write_bus	40	static
-../Core/Src/i2c.c:264:6:I2C_read_bus	40	static
-../Core/Src/i2c.c:272:6:I2C_write	32	static
-../Core/Src/i2c.c:277:6:I2C_read	32	static
+../Core/Src/i2c.c:117:6:HAL_I2C_MspInit	136	static
+../Core/Src/i2c.c:198:6:HAL_I2C_MspDeInit	8	static
+../Core/Src/i2c.c:245:20:get_i2c_handle	0	static
+../Core/Src/i2c.c:256:6:I2C_write_bus	32	static
+../Core/Src/i2c.c:264:6:I2C_read_bus	32	static
+../Core/Src/i2c.c:272:6:I2C_write	16	static
+../Core/Src/i2c.c:277:6:I2C_read	16	static

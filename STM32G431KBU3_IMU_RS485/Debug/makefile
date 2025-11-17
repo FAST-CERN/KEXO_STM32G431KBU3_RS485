@@ -1,6 +1,6 @@
 ################################################################################
 # Automatically-generated file. Do not edit!
-# Toolchain: GNU Tools for STM32 (12.3.rel1)
+# Toolchain: GNU Tools for STM32 (13.3.rel1)
 ################################################################################
 
 -include ../makefile.init
@@ -12,6 +12,7 @@ RM := rm -rf
 -include HardWare/MT6835/subdir.mk
 -include HardWare/ICM20948/Src/subdir.mk
 -include HardWare/BMI088/subdir.mk
+-include HardWare/APP/IMU/subdir.mk
 -include HardWare/APP/subdir.mk
 -include Drivers/STM32G4xx_HAL_Driver/Src/subdir.mk
 -include Core/Startup/subdir.mk
@@ -88,8 +89,8 @@ all: main-build
 main-build: STM32G431KBU3_IMU_RS485.elf secondary-outputs
 
 # Tool invocations
-STM32G431KBU3_IMU_RS485.elf STM32G431KBU3_IMU_RS485.map: $(OBJS) $(USER_OBJS) D:\STM32\STM32Project\STM32G431KBU3_IMU_RS485\STM32G431KBU3_IMU_RS485\STM32G431KBUX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
-	arm-none-eabi-g++ -o "STM32G431KBU3_IMU_RS485.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"D:\STM32\STM32Project\STM32G431KBU3_IMU_RS485\STM32G431KBU3_IMU_RS485\STM32G431KBUX_FLASH.ld" -Wl,-Map="STM32G431KBU3_IMU_RS485.map" -Wl,--gc-sections -static --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -u _printf_float -Wl,--start-group -lc -lm -lstdc++ -lsupc++ -Wl,--end-group
+STM32G431KBU3_IMU_RS485.elf STM32G431KBU3_IMU_RS485.map: $(OBJS) $(USER_OBJS) D:\WORK\2025-07-REW\Code\KEXO_STM32G431KBU3_RS485\STM32G431KBU3_IMU_RS485\STM32G431KBUX_FLASH.ld makefile objects.list $(OPTIONAL_TOOL_DEPS)
+	arm-none-eabi-g++ -o "STM32G431KBU3_IMU_RS485.elf" @"objects.list" $(USER_OBJS) $(LIBS) -mcpu=cortex-m4 -T"D:\WORK\2025-07-REW\Code\KEXO_STM32G431KBU3_RS485\STM32G431KBU3_IMU_RS485\STM32G431KBUX_FLASH.ld" -Wl,-Map="STM32G431KBU3_IMU_RS485.map" -Wl,--gc-sections -static -L"D:\WORK\2025-07-REW\Code\KEXO_STM32G431KBU3_RS485\STM32G431KBU3_IMU_RS485\Drivers\CMSIS\DSP\Lib" --specs=nano.specs -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -u _printf_float -Wl,--start-group -lc -lm -lstdc++ -lsupc++ -Wl,--end-group
 	@echo 'Finished building target: $@'
 	@echo ' '
 

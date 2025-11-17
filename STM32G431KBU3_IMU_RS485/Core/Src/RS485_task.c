@@ -8,8 +8,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#include "imu_task.h"
 #include "RS485_task.h"
-
 #include "global_param.h"
 
 /* 外部变量声明 */
@@ -48,6 +48,7 @@ void RS485_Init(void) {
     
     // 使能UART接收中断
     HAL_UART_Receive_IT(&huart2, &RS485_RxBuffer[0], 1);
+    printf("[RS485]Initialization complete. Waiting for data...\r\n");
 }
 
 /**
@@ -188,7 +189,7 @@ void ProcessCommand(void) {
 
         if (!headerFound) {
             RS485_RxCount = 0;
-            printf("!headerFound\r\n");
+            printf("[RS-485]Header found!\r\n");
             HAL_UART_Receive_IT(&huart2, &RS485_RxBuffer[0], 1);
             return;
         }
@@ -258,7 +259,9 @@ void ProcessCommand(void) {
     }
     
     // 获取命令码
-    uint8_t cmd = RS485_RxBuffer[headerPos + FRAME_HEADER_SIZE + 1]; // 命令码在地址后面
+    uint8_t cmd_idx = headerPos + FRAME_HEADER_SIZE + 1; 	// 命令码在地址后面
+    uint8_t rx_data_idx = cmd_idx + 1; 						// 数据从命令码后面开始
+    uint8_t cmd = RS485_RxBuffer[cmd_idx];
 
     // 开始构建响应
     uint16_t txIndex = 0;
@@ -305,184 +308,241 @@ void ProcessCommand(void) {
         }
         
         case CMD_GET_IMU1_QUAT: {
-            // 获取IMU1四元数
-            float w = g_system_state.imu_up.quat.w;
-            float x = g_system_state.imu_up.quat.x;
-            float y = g_system_state.imu_up.quat.y;
-            float z = g_system_state.imu_up.quat.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_run()){
+        		// 获取IMU1四元数
+				float w = g_system_state.imu_up.quat.w;
+				float x = g_system_state.imu_up.quat.x;
+				float y = g_system_state.imu_up.quat.y;
+				float z = g_system_state.imu_up.quat.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+        	}
+        	else{
+        		RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+        	}
             break;
         }
         
         case CMD_GET_IMU1_ACCEL: {
-            // 获取IMU1加速度
-            float ax = g_system_state.imu_up.acc.x;
-            float ay = g_system_state.imu_up.acc.y;
-            float az = g_system_state.imu_up.acc.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_calib()||imu_is_run()){
+        		// 获取IMU1加速度
+				float ax = g_system_state.imu_up.acc.x;
+				float ay = g_system_state.imu_up.acc.y;
+				float az = g_system_state.imu_up.acc.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
+
             break;
         }
         
         case CMD_GET_IMU1_GYRO: {
-            // 获取IMU1角速度
-            float gx = g_system_state.imu_up.gyro.x;
-            float gy = g_system_state.imu_up.gyro.y;
-            float gz = g_system_state.imu_up.gyro.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_calib()||imu_is_run()){
+				// 获取IMU1角速度
+				float gx = g_system_state.imu_up.gyro.x;
+				float gy = g_system_state.imu_up.gyro.y;
+				float gz = g_system_state.imu_up.gyro.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
             break;
         }
         
         case CMD_GET_IMU2_QUAT: {
-            // 获取IMU2四元数
-            float w = g_system_state.imu_down.quat.w;
-            float x = g_system_state.imu_down.quat.x;
-            float y = g_system_state.imu_down.quat.y;
-            float z = g_system_state.imu_down.quat.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_run()){
+        		// 获取IMU2四元数
+				float w = g_system_state.imu_down.quat.w;
+				float x = g_system_state.imu_down.quat.x;
+				float y = g_system_state.imu_down.quat.y;
+				float z = g_system_state.imu_down.quat.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
+				txIndex += sizeof(float);
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+        	}
+        	else{
+        		RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+        	}
             break;
         }
         
         case CMD_GET_IMU2_ACCEL: {
-            // 获取IMU2加速度
-            float ax = g_system_state.imu_down.acc.x;
-            float ay = g_system_state.imu_down.acc.y;
-            float az = g_system_state.imu_down.acc.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_calib()||imu_is_run()){
+				// 获取IMU2加速度
+				float ax = g_system_state.imu_down.acc.x;
+				float ay = g_system_state.imu_down.acc.y;
+				float az = g_system_state.imu_down.acc.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
             break;
         }
         
         case CMD_GET_IMU2_GYRO: {
-            // 获取IMU2角速度
-            float gx = g_system_state.imu_down.gyro.x;
-            float gy = g_system_state.imu_down.gyro.y;
-            float gz = g_system_state.imu_down.gyro.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_calib()||imu_is_run()){
+				// 获取IMU2角速度
+				float gx = g_system_state.imu_down.gyro.x;
+				float gy = g_system_state.imu_down.gyro.y;
+				float gz = g_system_state.imu_down.gyro.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
             break;
         }
         
         case CMD_GET_IMU1_ALL: {
-            // 获取IMU1所有数据（四元数、加速度、角速度）
-            // 四元数
-            float w = g_system_state.imu_up.quat.w;
-            float x = g_system_state.imu_up.quat.x;
-            float y = g_system_state.imu_up.quat.y;
-            float z = g_system_state.imu_up.quat.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // 加速度
-            float ax = g_system_state.imu_up.acc.x;
-            float ay = g_system_state.imu_up.acc.y;
-            float az = g_system_state.imu_up.acc.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // 角速度
-            float gx = g_system_state.imu_up.gyro.x;
-            float gy = g_system_state.imu_up.gyro.y;
-            float gz = g_system_state.imu_up.gyro.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_run()){
+				// 获取IMU1所有数据（四元数、加速度、角速度）
+				// 四元数
+				float w = g_system_state.imu_up.quat.w;
+				float x = g_system_state.imu_up.quat.x;
+				float y = g_system_state.imu_up.quat.y;
+				float z = g_system_state.imu_up.quat.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
+				txIndex += sizeof(float);
+
+				// 加速度
+				float ax = g_system_state.imu_up.acc.x;
+				float ay = g_system_state.imu_up.acc.y;
+				float az = g_system_state.imu_up.acc.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
+				txIndex += sizeof(float);
+
+				// 角速度
+				float gx = g_system_state.imu_up.gyro.x;
+				float gy = g_system_state.imu_up.gyro.y;
+				float gz = g_system_state.imu_up.gyro.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
+
             break;
         }
         
         case CMD_GET_IMU2_ALL: {
-            // 获取IMU2所有数据（四元数、加速度、角速度）
-            // 四元数
-            float w = g_system_state.imu_down.quat.w;
-            float x = g_system_state.imu_down.quat.x;
-            float y = g_system_state.imu_down.quat.y;
-            float z = g_system_state.imu_down.quat.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // 加速度
-            float ax = g_system_state.imu_down.acc.x;
-            float ay = g_system_state.imu_down.acc.y;
-            float az = g_system_state.imu_down.acc.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // 角速度
-            float gx = g_system_state.imu_down.gyro.x;
-            float gy = g_system_state.imu_down.gyro.y;
-            float gz = g_system_state.imu_down.gyro.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
-            txIndex += sizeof(float);
+        	if(imu_is_run()){
+				// 获取IMU2所有数据（四元数、加速度、角速度）
+				// 四元数
+				float w = g_system_state.imu_down.quat.w;
+				float x = g_system_state.imu_down.quat.x;
+				float y = g_system_state.imu_down.quat.y;
+				float z = g_system_state.imu_down.quat.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &w, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &x, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &y, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &z, sizeof(float));
+				txIndex += sizeof(float);
+
+				// 加速度
+				float ax = g_system_state.imu_down.acc.x;
+				float ay = g_system_state.imu_down.acc.y;
+				float az = g_system_state.imu_down.acc.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &ax, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &ay, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &az, sizeof(float));
+				txIndex += sizeof(float);
+
+				// 角速度
+				float gx = g_system_state.imu_down.gyro.x;
+				float gy = g_system_state.imu_down.gyro.y;
+				float gz = g_system_state.imu_down.gyro.z;
+
+				memcpy(&RS485_TxBuffer[txIndex], &gx, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gy, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &gz, sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
             break;
         }
         
@@ -500,66 +560,88 @@ void ProcessCommand(void) {
             memcpy(&RS485_TxBuffer[txIndex], &angle, sizeof(float));
             txIndex += sizeof(float);
             
-            // IMU1数据
-            // 加速度
-            float ax1 = g_system_state.imu_up.acc.x;
-            float ay1 = g_system_state.imu_up.acc.y;
-            float az1 = g_system_state.imu_up.acc.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &ax1, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &ay1, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &az1, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // 角速度
-            float gx1 = g_system_state.imu_up.gyro.x;
-            float gy1 = g_system_state.imu_up.gyro.y;
-            float gz1 = g_system_state.imu_up.gyro.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &gx1, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gy1, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gz1, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // IMU2数据
-            
-            // 加速度
-            float ax2 = g_system_state.imu_down.acc.x;
-            float ay2 = g_system_state.imu_down.acc.y;
-            float az2 = g_system_state.imu_down.acc.z;
-            
-            memcpy(&RS485_TxBuffer[txIndex], &ax2, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &ay2, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &az2, sizeof(float));
-            txIndex += sizeof(float);
-            
-            // 角速度
-            float gx2 = g_system_state.imu_down.gyro.x;
-            float gy2 = g_system_state.imu_down.gyro.y;
-            float gz2 = g_system_state.imu_down.gyro.z;
-            
+            if(imu_is_run()){
+				// IMU1数据
+            	// 四元数
+            	float w1 = g_system_state.imu_up.quat.w;
+				float x1 = g_system_state.imu_up.quat.x;
+				float y1 = g_system_state.imu_up.quat.y;
+				float z1 = g_system_state.imu_up.quat.z;
 
+				memcpy(&RS485_TxBuffer[txIndex], &w1, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &x1, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &y1, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &z1, sizeof(float));
+				txIndex += sizeof(float);
 
+				// 加速度
+//				float ax1 = g_system_state.imu_up.acc.x;
+//				float ay1 = g_system_state.imu_up.acc.y;
+//				float az1 = g_system_state.imu_up.acc.z;
+//
+//				memcpy(&RS485_TxBuffer[txIndex], &ax1, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &ay1, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &az1, sizeof(float));
+//				txIndex += sizeof(float);
+//
+//				// 角速度
+//				float gx1 = g_system_state.imu_up.gyro.x;
+//				float gy1 = g_system_state.imu_up.gyro.y;
+//				float gz1 = g_system_state.imu_up.gyro.z;
+//
+//				memcpy(&RS485_TxBuffer[txIndex], &gx1, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &gy1, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &gz1, sizeof(float));
+//				txIndex += sizeof(float);
 
-            memcpy(&RS485_TxBuffer[txIndex], &gx2, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gy2, sizeof(float));
-            txIndex += sizeof(float);
-            memcpy(&RS485_TxBuffer[txIndex], &gz2, sizeof(float));
-            txIndex += sizeof(float);
+				// IMU2数据
+				// 四元数
+				float w2 = g_system_state.imu_down.quat.w;
+				float x2 = g_system_state.imu_down.quat.x;
+				float y2 = g_system_state.imu_down.quat.y;
+				float z2 = g_system_state.imu_down.quat.z;
 
-//        	printf("acc_up:%f \t %f \t %f \r\n",ax1,ay1,az1);
-//        	printf("gry_up:%f \t %f \t %f \r\n",gx1,gy1,gz1);
-//        	printf("acc_dn:%f \t %f \t %f \r\n",ax2,ay2,az2);
-//        	printf("gry_dn:%f \t %f \t %f \r\n",gx2,gy2,gz2);
+				memcpy(&RS485_TxBuffer[txIndex], &w2, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &x2, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &y2, sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex], &z2, sizeof(float));
+				txIndex += sizeof(float);
 
-
+				// 加速度
+//				float ax2 = g_system_state.imu_down.acc.x;
+//				float ay2 = g_system_state.imu_down.acc.y;
+//				float az2 = g_system_state.imu_down.acc.z;
+//
+//				memcpy(&RS485_TxBuffer[txIndex], &ax2, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &ay2, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &az2, sizeof(float));
+//				txIndex += sizeof(float);
+//
+//				// 角速度
+//				float gx2 = g_system_state.imu_down.gyro.x;
+//				float gy2 = g_system_state.imu_down.gyro.y;
+//				float gz2 = g_system_state.imu_down.gyro.z;
+//
+//				memcpy(&RS485_TxBuffer[txIndex], &gx2, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &gy2, sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex], &gz2, sizeof(float));
+//				txIndex += sizeof(float);
+            }
+            RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
             break;
         }
         
@@ -611,9 +693,304 @@ void ProcessCommand(void) {
         	break;
         }
 
-        default:
+        case CMD_GET_IMU1_MAG:{
+        	if(imu_is_run()||imu_is_calib()){
+				float mx = g_system_state.imu_up.mag.x;
+				float my = g_system_state.imu_up.mag.y;
+				float mz = g_system_state.imu_up.mag.z;
+
+				memcpy(&RS485_TxBuffer[txIndex],&mx,sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex],&my,sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex],&mz,sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+        	}
+        	else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
+        	break;
+        }
+
+        case CMD_GET_IMU2_MAG:{
+        	if(imu_is_run()||imu_is_calib()){
+				float mx = g_system_state.imu_down.mag.x;
+				float my = g_system_state.imu_down.mag.y;
+				float mz = g_system_state.imu_down.mag.z;
+
+				memcpy(&RS485_TxBuffer[txIndex],&mx,sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex],&my,sizeof(float));
+				txIndex += sizeof(float);
+				memcpy(&RS485_TxBuffer[txIndex],&mz,sizeof(float));
+				txIndex += sizeof(float);
+
+				RS485_TxBuffer[txIndex++] = 0x00; // 成功代码
+			}
+			else{
+				RS485_TxBuffer[txIndex++] = 0xFF; // 失败代码
+			}
+			break;
+		}
+
+        // 设置IMU1加速度零偏
+        case CMD_SET_IMU1_ACC_BIAS: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 3 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float acc_bias[3];
+				memcpy(&acc_bias[0], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&acc_bias[1], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&acc_bias[2], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+
+				// set acc bias
+				imu_set_acc_bias(0,acc_bias);
+
+				// write to tx buffer for response
+//				memcpy(&RS485_TxBuffer[txIndex],&acc_bias[0],sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex],&acc_bias[1],sizeof(float));
+//				txIndex += sizeof(float);
+//				memcpy(&RS485_TxBuffer[txIndex],&acc_bias[2],sizeof(float));
+//				txIndex += sizeof(float);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+        	break;
+        }
+
+        // 设置IMU2加速度零偏
+        case CMD_SET_IMU2_ACC_BIAS: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 3 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float acc_bias[3];
+				memcpy(&acc_bias[0], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&acc_bias[1], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&acc_bias[2], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+
+				// set acc bias
+				imu_set_acc_bias(1,acc_bias);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+        // 设置IMU1陀螺仪零偏
+		case CMD_SET_IMU1_GYRO_BIAS: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 3 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float gyro_bias[3];
+				memcpy(&gyro_bias[0], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&gyro_bias[1], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&gyro_bias[2], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+
+				// set gyro bias
+				imu_set_gyro_bias(0,gyro_bias);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+		// 设置IMU2陀螺仪零偏
+		case CMD_SET_IMU2_GYRO_BIAS: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 3 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float gyro_bias[3];
+				memcpy(&gyro_bias[0], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&gyro_bias[1], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&gyro_bias[2], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+
+				// set gyro bias
+				imu_set_gyro_bias(1,gyro_bias);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+		// 设置IMU1磁力计硬铁偏移
+		case CMD_SET_IMU1_MAG_BIAS: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 3 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float mag_bias[3];
+				memcpy(&mag_bias[0], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&mag_bias[1], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&mag_bias[2], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+
+				// set mag hard iron bias
+				imu_set_mag_bias(0,mag_bias);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+		// 设置IMU2磁力计硬铁偏移
+		case CMD_SET_IMU2_MAG_BIAS: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 3 + FRAME_TAIL_SIZE &&
+				imu_is_calib()) {
+
+				float mag_bias[3];
+				memcpy(&mag_bias[0], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&mag_bias[1], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+				memcpy(&mag_bias[2], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+				rx_data_idx += sizeof(float);
+
+				// set mag hard iron bias
+				imu_set_mag_bias(1,mag_bias);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+		// 设置IMU1加速度修正矩阵
+		case CMD_SET_IMU1_ACC_MAT:{
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 9 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float acc_mat[3][3];
+				for (int i=0; i<3; i++) {
+					for(int j=0 ;j<3; j++){
+						memcpy(&acc_mat[i][j], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+						rx_data_idx += sizeof(float);
+					}
+				}
+
+				// set mag soft iron matrix
+				imu_set_acc_mat(0,acc_mat);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		};
+
+		// 设置IMU2加速度修正矩阵
+		case CMD_SET_IMU2_ACC_MAT:{
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 9 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float acc_mat[3][3];
+				for (int i=0; i<3; i++) {
+					for(int j=0 ;j<3; j++){
+						memcpy(&acc_mat[i][j], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+						rx_data_idx += sizeof(float);
+					}
+				}
+
+				// set mag soft iron matrix
+				imu_set_acc_mat(1,acc_mat);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		};
+
+		// 设置IMU1磁力计软铁矩阵
+		case CMD_SET_IMU1_MAG_MAT: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 9 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float mag_soft[3][3];
+				for (int i = 0; i < 3; i++) {
+					for(int j = 0; j < 3; j++) {
+						memcpy(&mag_soft[i][j], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+						rx_data_idx += sizeof(float);
+					}
+				}
+
+				// set mag soft iron matrix
+				imu_set_mag_mat(0,mag_soft);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+		// 设置IMU2磁力计软铁矩阵
+		case CMD_SET_IMU2_MAG_MAT: {
+			if (frameLength >= FRAME_HEADER_SIZE + 1 + sizeof(float) * 9 + FRAME_TAIL_SIZE &&
+					imu_is_calib()) {
+				float mag_soft[3][3];
+				for (int i = 0; i < 3; i++) {
+					for(int j = 0; j < 3; j++) {
+						memcpy(&mag_soft[i][j], &RS485_RxBuffer[rx_data_idx], sizeof(float));
+						rx_data_idx += sizeof(float);
+					}
+				}
+				// set mag soft iron matrix
+				imu_set_mag_mat(1,mag_soft);
+				RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			}
+			else {
+				RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
+			}
+			break;
+		}
+
+		// IMU加载校准数据
+		case CMD_LOAD_CALIBRATION:{
+			imu_load_calib_flag = 1; 			// 设置标志位，表示需要加载校准数据
+			RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			break;
+		}
+
+		case CMD_SET_RUN:{
+			imu_set_run_flag = 1; 				// 设置IMU状态为运行
+			RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			break;
+		}
+
+		case CMD_SET_STOP:{
+			imu_set_stop_flag = 1; 				// 设置IMU状态为停止
+			RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			break;
+		}
+
+		case CMD_SET_CALIB:{
+			imu_set_calib_flag = 1; 			// 设置IMU状态为校准
+			RS485_TxBuffer[txIndex++] = 0x00; 	// 成功代码
+			break;
+		}
+
+		default:
             // 未知命令，返回错误代码
-            RS485_TxBuffer[txIndex++] = 0xFF; // 错误代码
+            RS485_TxBuffer[txIndex++] = 0xFF; 	// 错误代码
             break;
     }
     
@@ -655,6 +1032,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
         // 更新最后接收时间
         lastReceiveTime = HAL_GetTick();
 
+//        printf("[RS485]Received byte:0x%02X\r\n", RS485_RxBuffer[RS485_RxCount]);
         // 增加接收计数器前检查边界
         if (RS485_RxCount < RS485_RX_BUFFER_SIZE - 1) {
             RS485_RxCount++;
@@ -670,6 +1048,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 
         // 查找帧头和帧尾
         if (headerFound) {
+//        	printf("[RS485]Header found.\r\n");
             // 如果找到帧头，且之后有足够的数据，检查是否有帧尾
             if (RS485_RxCount - headerPos >= FRAME_HEADER_SIZE + FRAME_TAIL_SIZE) {
                 // 帧尾检测位置
@@ -693,6 +1072,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
                 }
             }
         } else {
+//        	printf("[RS485]Header not found.\r\n");
             // 只在累积了足够多的数据后尝试查找帧头
             if (RS485_RxCount >= FRAME_HEADER_SIZE) {
                 uint16_t checkPos = RS485_RxCount - FRAME_HEADER_SIZE;
@@ -707,6 +1087,8 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart) {
 
         // 检查超时 - 如果一段时间没有收到完整帧，重置状态
         if (headerFound && (HAL_GetTick() - lastReceiveTime > 1000)) { // 1秒超时
+//        	printf("[RS485]Timeout.\r\n");
+
             RS485_RxCount = 0;
             headerFound = false;
             tailFound = false;
@@ -775,7 +1157,6 @@ void RS485_CheckStatus(void) {
 
 
 void RS485_AUTO_Send(void){
-
 	if(AUTO_SEND_SENSOR_DATA == 1)
 	{
 		// 开始构建响应
@@ -807,56 +1188,106 @@ void RS485_AUTO_Send(void){
 		txIndex += sizeof(float);
 
 		// IMU1数据
-		// 加速度
-		float ax1 = g_system_state.imu_up.acc.x;
-		float ay1 = g_system_state.imu_up.acc.y;
-		float az1 = g_system_state.imu_up.acc.z;
+		// 四元数
+		float w1 = g_system_state.imu_up.quat.w;
+		float x1 = g_system_state.imu_up.quat.x;
+		float y1 = g_system_state.imu_up.quat.y;
+		float z1 = g_system_state.imu_up.quat.z;
 
-		memcpy(&RS485_TxBuffer[txIndex], &ax1, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &w1, sizeof(float));
 		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &ay1, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &x1, sizeof(float));
 		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &az1, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &y1, sizeof(float));
+		txIndex += sizeof(float);
+		memcpy(&RS485_TxBuffer[txIndex], &z1, sizeof(float));
 		txIndex += sizeof(float);
 
-		// 角速度
-		float gx1 = g_system_state.imu_up.gyro.x;
-		float gy1 = g_system_state.imu_up.gyro.y;
-		float gz1 = g_system_state.imu_up.gyro.z;
+//		// 加速度
+//		float ax1 = g_system_state.imu_up.acc.x;
+//		float ay1 = g_system_state.imu_up.acc.y;
+//		float az1 = g_system_state.imu_up.acc.z;
+//
+//		memcpy(&RS485_TxBuffer[txIndex], &ax1, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &ay1, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &az1, sizeof(float));
+//		txIndex += sizeof(float);
+//
+//		// 角速度
+//		float gx1 = g_system_state.imu_up.gyro.x;
+//		float gy1 = g_system_state.imu_up.gyro.y;
+//		float gz1 = g_system_state.imu_up.gyro.z;
+//
+//		memcpy(&RS485_TxBuffer[txIndex], &gx1, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &gy1, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &gz1, sizeof(float));
+//		txIndex += sizeof(float);
 
-		memcpy(&RS485_TxBuffer[txIndex], &gx1, sizeof(float));
-		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &gy1, sizeof(float));
-		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &gz1, sizeof(float));
-		txIndex += sizeof(float);
+//		float mx1 = g_system_state.imu_up.mag.x;
+//		float my1 = g_system_state.imu_up.mag.y;
+//		float mz1 = g_system_state.imu_up.mag.z;
+//
+//		memcpy(&RS485_TxBuffer[txIndex],&mx1,sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex],&my1,sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex],&mz1,sizeof(float));
+//		txIndex += sizeof(float);
 
 		// IMU2数据
+		// 四元数
+		float w2 = g_system_state.imu_down.quat.w;
+		float x2 = g_system_state.imu_down.quat.x;
+		float y2 = g_system_state.imu_down.quat.y;
+		float z2 = g_system_state.imu_down.quat.z;
 
-		// 加速度
-		float ax2 = g_system_state.imu_down.acc.x;
-		float ay2 = g_system_state.imu_down.acc.y;
-		float az2 = g_system_state.imu_down.acc.z;
-
-		memcpy(&RS485_TxBuffer[txIndex], &ax2, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &w2, sizeof(float));
 		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &ay2, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &x2, sizeof(float));
 		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &az2, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &y2, sizeof(float));
 		txIndex += sizeof(float);
-
-		// 角速度
-		float gx2 = g_system_state.imu_down.gyro.x;
-		float gy2 = g_system_state.imu_down.gyro.y;
-		float gz2 = g_system_state.imu_down.gyro.z;
-
-		memcpy(&RS485_TxBuffer[txIndex], &gx2, sizeof(float));
-		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &gy2, sizeof(float));
-		txIndex += sizeof(float);
-		memcpy(&RS485_TxBuffer[txIndex], &gz2, sizeof(float));
+		memcpy(&RS485_TxBuffer[txIndex], &z2, sizeof(float));
 		txIndex += sizeof(float);
 
+//		// 加速度
+//		float ax2 = g_system_state.imu_down.acc.x;
+//		float ay2 = g_system_state.imu_down.acc.y;
+//		float az2 = g_system_state.imu_down.acc.z;
+//
+//		memcpy(&RS485_TxBuffer[txIndex], &ax2, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &ay2, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &az2, sizeof(float));
+//		txIndex += sizeof(float);
+
+//		// 角速度
+//		float gx2 = g_system_state.imu_down.gyro.x;
+//		float gy2 = g_system_state.imu_down.gyro.y;
+//		float gz2 = g_system_state.imu_down.gyro.z;
+//
+//		memcpy(&RS485_TxBuffer[txIndex], &gx2, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &gy2, sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex], &gz2, sizeof(float));
+//		txIndex += sizeof(float);
+
+//		float mx2 = g_system_state.imu_down.mag.x;
+//		float my2 = g_system_state.imu_down.mag.y;
+//		float mz2 = g_system_state.imu_down.mag.z;
+//
+//		memcpy(&RS485_TxBuffer[txIndex],&mx2,sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex],&my2,sizeof(float));
+//		txIndex += sizeof(float);
+//		memcpy(&RS485_TxBuffer[txIndex],&mz2,sizeof(float));
+//		txIndex += sizeof(float);
 
 		 // 确保不会溢出
 		if (txIndex + FRAME_TAIL_SIZE + 1 > RS485_TX_BUFFER_SIZE) {

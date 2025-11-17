@@ -1,17 +1,19 @@
+../HardWare/ICM20948/Src/ICM_20948.cpp:1829:20:ICM_20948_Status_e ICM_20948_write_I2C_bus(uint8_t, uint8_t*, uint32_t, void*)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:1844:20:ICM_20948_Status_e ICM_20948_read_I2C_bus(uint8_t, uint8_t*, uint32_t, void*)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:25:1:ICM_20948::ICM_20948()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:153:18:ICM_20948_AGMT_t ICM_20948::getAGMT()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:160:7:float ICM_20948::magX()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:165:7:float ICM_20948::magY()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:170:7:float ICM_20948::magZ()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:175:7:float ICM_20948::getMagUT(int16_t)	1
+../HardWare/ICM20948/Src/ICM_20948.cpp:195:7:float ICM_20948::getAccMG(int16_t)	5
 ../HardWare/ICM20948/Src/ICM_20948.cpp:180:7:float ICM_20948::accX()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:185:7:float ICM_20948::accY()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:190:7:float ICM_20948::accZ()	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:195:7:float ICM_20948::getAccMG(int16_t)	5
+../HardWare/ICM20948/Src/ICM_20948.cpp:232:7:float ICM_20948::getGyrDPS(int16_t)	5
 ../HardWare/ICM20948/Src/ICM_20948.cpp:217:7:float ICM_20948::gyrX()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:222:7:float ICM_20948::gyrY()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:227:7:float ICM_20948::gyrZ()	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:232:7:float ICM_20948::getGyrDPS(int16_t)	5
 ../HardWare/ICM20948/Src/ICM_20948.cpp:254:7:float ICM_20948::temp()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:259:7:float ICM_20948::getTempC(int16_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:264:13:const char* ICM_20948::statusString(ICM_20948_Status_e)	18
@@ -21,29 +23,29 @@
 ../HardWare/ICM20948/Src/ICM_20948.cpp:352:20:ICM_20948_Status_e ICM_20948::lowPower(bool)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:358:20:ICM_20948_Status_e ICM_20948::setClockSource(ICM_20948_PWR_MGMT_1_CLKSEL_e)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:364:20:ICM_20948_Status_e ICM_20948::checkID()	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:376:6:bool ICM_20948::dataReady()	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:376:6:bool ICM_20948::dataReady()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:386:9:uint8_t ICM_20948::getWhoAmI()	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:393:6:bool ICM_20948::isConnected()	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:393:6:bool ICM_20948::isConnected()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:407:20:ICM_20948_Status_e ICM_20948::setSampleMode(uint8_t, uint8_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:414:20:ICM_20948_Status_e ICM_20948::setFullScale(uint8_t, ICM_20948_fss_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:420:20:ICM_20948_Status_e ICM_20948::setDLPFcfg(uint8_t, ICM_20948_dlpcfg_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:426:20:ICM_20948_Status_e ICM_20948::enableDLPF(uint8_t, bool)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:432:20:ICM_20948_Status_e ICM_20948::setSampleRate(uint8_t, ICM_20948_smplrt_t)	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:439:20:ICM_20948_Status_e ICM_20948::clearInterrupts()	4
-../HardWare/ICM20948/Src/ICM_20948.cpp:466:20:ICM_20948_Status_e ICM_20948::cfgIntActiveLow(bool)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:483:20:ICM_20948_Status_e ICM_20948::cfgIntOpenDrain(bool)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:500:20:ICM_20948_Status_e ICM_20948::cfgIntLatch(bool)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:517:20:ICM_20948_Status_e ICM_20948::cfgIntAnyReadToClear(bool)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:534:20:ICM_20948_Status_e ICM_20948::cfgFsyncActiveLow(bool)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:551:20:ICM_20948_Status_e ICM_20948::cfgFsyncIntMode(bool)	3
+../HardWare/ICM20948/Src/ICM_20948.cpp:439:20:ICM_20948_Status_e ICM_20948::clearInterrupts()	3
+../HardWare/ICM20948/Src/ICM_20948.cpp:466:20:ICM_20948_Status_e ICM_20948::cfgIntActiveLow(bool)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:483:20:ICM_20948_Status_e ICM_20948::cfgIntOpenDrain(bool)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:500:20:ICM_20948_Status_e ICM_20948::cfgIntLatch(bool)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:517:20:ICM_20948_Status_e ICM_20948::cfgIntAnyReadToClear(bool)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:534:20:ICM_20948_Status_e ICM_20948::cfgFsyncActiveLow(bool)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:551:20:ICM_20948_Status_e ICM_20948::cfgFsyncIntMode(bool)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:569:20:ICM_20948_Status_e ICM_20948::intEnableI2C(bool)	4
 ../HardWare/ICM20948/Src/ICM_20948.cpp:591:20:ICM_20948_Status_e ICM_20948::intEnableDMP(bool)	4
 ../HardWare/ICM20948/Src/ICM_20948.cpp:613:20:ICM_20948_Status_e ICM_20948::intEnablePLL(bool)	4
 ../HardWare/ICM20948/Src/ICM_20948.cpp:635:20:ICM_20948_Status_e ICM_20948::intEnableWOM(bool)	4
 ../HardWare/ICM20948/Src/ICM_20948.cpp:657:20:ICM_20948_Status_e ICM_20948::intEnableWOF(bool)	4
 ../HardWare/ICM20948/Src/ICM_20948.cpp:679:20:ICM_20948_Status_e ICM_20948::intEnableRawDataReady(bool)	4
-../HardWare/ICM20948/Src/ICM_20948.cpp:701:20:ICM_20948_Status_e ICM_20948::intEnableOverflowFIFO(uint8_t)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:722:20:ICM_20948_Status_e ICM_20948::intEnableWatermarkFIFO(uint8_t)	3
+../HardWare/ICM20948/Src/ICM_20948.cpp:701:20:ICM_20948_Status_e ICM_20948::intEnableOverflowFIFO(uint8_t)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:722:20:ICM_20948_Status_e ICM_20948::intEnableWatermarkFIFO(uint8_t)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:743:20:ICM_20948_Status_e ICM_20948::WOMThreshold(uint8_t)	4
 ../HardWare/ICM20948/Src/ICM_20948.cpp:766:20:ICM_20948_Status_e ICM_20948::i2cMasterPassthrough(bool)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:772:20:ICM_20948_Status_e ICM_20948::i2cMasterEnable(bool)	1
@@ -54,7 +56,6 @@
 ../HardWare/ICM20948/Src/ICM_20948.cpp:805:20:ICM_20948_Status_e ICM_20948::i2cMasterSLV4Transaction(uint8_t, uint8_t, uint8_t*, uint8_t, bool, bool)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:810:20:ICM_20948_Status_e ICM_20948::i2cMasterSingleW(uint8_t, uint8_t, uint8_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:815:9:uint8_t ICM_20948::i2cMasterSingleR(uint8_t, uint8_t)	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:828:20:ICM_20948_Status_e ICM_20948::startupDefault(bool)	12
 ../HardWare/ICM20948/Src/ICM_20948.cpp:949:20:ICM_20948_Status_e ICM_20948::read(uint8_t, uint8_t*, uint32_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:955:20:ICM_20948_Status_e ICM_20948::write(uint8_t, uint8_t*, uint32_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:961:9:uint8_t ICM_20948::readMag(AK09916_Reg_Addr_e)	1
@@ -69,19 +70,18 @@
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1029:20:ICM_20948_Status_e ICM_20948::resetDMP()	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1035:20:ICM_20948_Status_e ICM_20948::loadDMPFirmware()	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1045:20:ICM_20948_Status_e ICM_20948::setDMPstartAddress(short unsigned int)	2
-../HardWare/ICM20948/Src/ICM_20948.cpp:1055:20:ICM_20948_Status_e ICM_20948::enableDMPSensor(inv_icm20948_sensor, bool)	3
-../HardWare/ICM20948/Src/ICM_20948.cpp:1076:20:ICM_20948_Status_e ICM_20948::enableDMPSensorInt(inv_icm20948_sensor, bool)	3
+../HardWare/ICM20948/Src/ICM_20948.cpp:1055:20:ICM_20948_Status_e ICM_20948::enableDMPSensor(inv_icm20948_sensor, bool)	2
+../HardWare/ICM20948/Src/ICM_20948.cpp:1076:20:ICM_20948_Status_e ICM_20948::enableDMPSensorInt(inv_icm20948_sensor, bool)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1093:20:ICM_20948_Status_e ICM_20948::writeDMPmems(short unsigned int, unsigned int, const unsigned char*)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1103:20:ICM_20948_Status_e ICM_20948::readDMPmems(short unsigned int, unsigned int, unsigned char*)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1113:20:ICM_20948_Status_e ICM_20948::setDMPODRrate(DMP_ODR_Registers, int)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1128:20:ICM_20948_Status_e ICM_20948::readDMPdataFromFIFO(icm_20948_DMP_data_t*)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1138:20:ICM_20948_Status_e ICM_20948::setGyroSF(unsigned char, int)	2
-../HardWare/ICM20948/Src/ICM_20948.cpp:1156:20:ICM_20948_Status_e ICM_20948::initializeDMP()	54
+../HardWare/ICM20948/Src/ICM_20948.cpp:1156:20:ICM_20948_Status_e ICM_20948::initializeDMP()	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1406:1:ICM_20948_I2C::ICM_20948_I2C()	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:1410:20:virtual ICM_20948_Status_e ICM_20948_I2C::begin(uint8_t, uint8_t)	1
-../HardWare/ICM20948/Src/ICM_20948.cpp:1483:20:ICM_20948_Status_e ICM_20948::startupMagnetometer(bool)	7
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1561:20:ICM_20948_Status_e ICM_20948::magWhoIAm()	5
+../HardWare/ICM20948/Src/ICM_20948.cpp:1483:20:ICM_20948_Status_e ICM_20948::startupMagnetometer(bool)	8
+../HardWare/ICM20948/Src/ICM_20948.cpp:828:20:ICM_20948_Status_e ICM_20948::startupDefault(bool)	12
+../HardWare/ICM20948/Src/ICM_20948.cpp:1410:20:virtual ICM_20948_Status_e ICM_20948_I2C::begin(uint8_t, uint8_t)	1
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1682:20:ICM_20948_Status_e ICM_20948_write_I2C(uint8_t, uint8_t*, uint32_t, void*)	2
 ../HardWare/ICM20948/Src/ICM_20948.cpp:1715:20:ICM_20948_Status_e ICM_20948_read_I2C(uint8_t, uint8_t*, uint32_t, void*)	2
-../HardWare/ICM20948/Src/ICM_20948.cpp:1829:20:ICM_20948_Status_e ICM_20948_write_I2C_bus(uint8_t, uint8_t*, uint32_t, void*)	2
-../HardWare/ICM20948/Src/ICM_20948.cpp:1844:20:ICM_20948_Status_e ICM_20948_read_I2C_bus(uint8_t, uint8_t*, uint32_t, void*)	2

@@ -33,6 +33,7 @@ Core/Src/RS485_task.o: ../Core/Src/RS485_task.c ../Core/Inc/main.h \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart.h \
  ../Drivers/STM32G4xx_HAL_Driver/Inc/stm32g4xx_hal_uart_ex.h \
  ../Core/Inc/usart.h ../Core/Inc/main.h ../Core/Inc/gpio.h \
+ D:/WORK/2025-07-REW/Code/KEXO_STM32G431KBU3_RS485/STM32G431KBU3_IMU_RS485/HardWare/APP/IMU/imu_task.h \
  ../Core/Inc/RS485_task.h ../HardWare/APP/global_param.h \
  ../HardWare/ICM20948/Inc/imu.h
 ../Core/Inc/main.h:
@@ -72,6 +73,7 @@ Core/Src/RS485_task.o: ../Core/Src/RS485_task.c ../Core/Inc/main.h \
 ../Core/Inc/usart.h:
 ../Core/Inc/main.h:
 ../Core/Inc/gpio.h:
+D:/WORK/2025-07-REW/Code/KEXO_STM32G431KBU3_RS485/STM32G431KBU3_IMU_RS485/HardWare/APP/IMU/imu_task.h:
 ../Core/Inc/RS485_task.h:
 ../HardWare/APP/global_param.h:
 ../HardWare/ICM20948/Inc/imu.h:
